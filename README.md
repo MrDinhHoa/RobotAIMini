@@ -33,7 +33,7 @@ Trái/phải tính theo thân robot. Chọn góc nhìn **Sau xe (lái)** để l
 - **Tách rời:** mọi linh kiện bung ra kèm nhãn. Bấm một linh kiện để xem riêng.
 - **Lắp từng bước:** 18 bước từ khay đáy tới lắp bánh, gồm cả thứ tự hàn dây. Dây mát GND có hai bước riêng.
 - **Đi dây bên trong:** đủ 62 sợi dây đúng đường đi, cỡ dây và màu. Kéo **Tách lớp** để tách ba lớp đáy, mạch, nóc ra xa nhau; bật tắt từng lớp; bấm một sợi hoặc một linh kiện để làm nổi.
-- **Sơ đồ nguyên lý:** dây mát GND vẽ nét đen đậm, đúng thứ tự nối từ P− của BMS. Vẽ đúng hình từng linh kiện và vị trí từng chân. Bấm vào linh kiện để xem thông số và bảng chân; kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
+- **Sơ đồ nguyên lý:** dây mát GND vẽ nét đen đậm, đúng thứ tự nối từ P− của BMS. Mọi linh kiện vẽ cùng một tỉ lệ thật, có ghi kích thước và vị trí từng chân; in khổ A3 thì to đúng bằng đồ thật. Bấm vào linh kiện để xem thông số và bảng chân; kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
 
 Nút **Xem đường mát GND** ở hai chế độ cuối làm nổi riêng dây mát và liệt kê từng sợi theo thứ tự.
 

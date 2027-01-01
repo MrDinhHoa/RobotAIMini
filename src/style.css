@@ -600,7 +600,7 @@ body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { height: min(clamp(
 /* Detail card of a part */
 #part-card { padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); font-size: 12.5px; line-height: 1.45; }
 #part-card .pic { display: grid; place-items: center; margin-bottom: 9px; padding: 10px; border-radius: 7px; background: #fff; }
-#part-card .pic svg { width: 100%; max-height: 230px; }
+#part-card .pic svg { width: 100%; max-height: 270px; }
 #part-card .pic text { font-family: inherit; }
 #part-card h3 { font-size: 15px; }
 #part-card p { margin: 3px 0 6px; }

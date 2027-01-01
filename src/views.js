@@ -574,7 +574,7 @@ export function createViews(ctx) {
     if (!W) return;
     const sizes = [SHEET.w, (SHEET.h * W) / H];
     const small = fill && document.body.classList.contains('phone');
-    const w = small ? Math.min(...sizes) : Math.max(...sizes);
+    const w = small ? Math.min(...sizes, W * 2.4) : Math.max(...sizes);
     setBox({ x: small ? 0 : (SHEET.w - w) / 2, y: small ? 0 : (SHEET.h - (w * H) / W) / 2, w });
     fitted = true;
     filled = fill;
@@ -641,6 +641,16 @@ export function createViews(ctx) {
     a.download = 'so_do_nguyen_ly_robot.svg';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  $('sheet-print').addEventListener('click', () => {
+    const frame = el('iframe');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+    frame.srcdoc = `<!doctype html><title>Sơ đồ nguyên lý</title><style>@page{size:A3 landscape;margin:0}body{margin:0}svg{display:block}</style>${buildSchematicSVG()}`;
+    frame.onload = () => {
+      frame.contentWindow.onafterprint = () => frame.remove();
+      frame.contentWindow.print();
+    };
+    document.body.append(frame);
   });
   new ResizeObserver(() => (fitted ? fitSheet(filled) : setBox({ ...box }))).observe(sheetWrap);
 

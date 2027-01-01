@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { padMap } from '../../src/compactSpecs.js';
+import { BOARDS, LCD, computeCompactLayout, padMap } from '../../src/compactSpecs.js';
 import { KINDS, NETS, PARTS, WIRES } from '../../src/wiring.js';
 import { MODULES, STEPS, wireTable } from '../../src/buildGuide.js';
 import routes from '../../src/wireRoutes.json' with { type: 'json' };
-import { ART, PART_DATA, pinTable } from '../../src/partArt.js';
+import { ART, PART_DATA, partSize, pinTable } from '../../src/partArt.js';
 import { layerOf, liftOf, wireLift } from '../../src/layers.js';
-import { BLOCKS, FLAGS, SHEET, buildSchematicSVG, schematicGeometry } from '../../src/schematic.js';
+import { BLOCKS, FLAGS, MM, SHEET, blockLayout, buildSchematicSVG, schematicGeometry } from '../../src/schematic.js';
 
 // Pin -> nets, and net -> pins
 const pinNets = new Map();
@@ -101,6 +101,21 @@ test('sơ đồ nguyên lý: đủ mọi chân của danh sách dây, nét vẽ 
   for (const b of Object.values(BLOCKS)) assert.ok(b.x >= 0 && b.x + b.w <= SHEET.w && b.y + b.h <= SHEET.h);
   assert.ok(!FLAGS.GND); // ground is drawn as wires
   assert.equal(lines.filter((l) => l.wire.net === 'GND').length, WIRES.filter((w) => w.net === 'GND').length);
+});
+
+test('sơ đồ vẽ đúng kích thước thật và mọi nội dung nằm trong khung của nó', () => {
+  assert.deepEqual([SHEET.w / MM, SHEET.h / MM], [420, 297]); // A3
+  for (const [id, b] of Object.entries(BOARDS)) assert.deepEqual(partSize(id), [b.w, b.l], id);
+  const L = computeCompactLayout();
+  for (const [id, box, axes] of [['bat', L.battery, 'wl'], ['bms', L.bms, 'wh'], ['sw', L.rearSwitch, 'wh'], ['jack', L.rearCharge, 'wh'], ['spk', L.speaker, 'wl'], ['mic', L.inmp441, 'wl'], ['tof', L.tof, 'wh'], ['mFR', L.motors.fl, 'wl']]) {
+    assert.deepEqual(partSize(id), [...axes].map((k) => box.bbox[k]), id);
+  }
+  assert.deepEqual(partSize('lcd'), [LCD.w, LCD.h]);
+  for (const [id, b] of Object.entries(BLOCKS)) {
+    const at = blockLayout(id);
+    assert.ok(at.bottom <= b.y + b.h - (b.b ? 30 : 0), `${id} cao quá khung ${at.bottom - b.y - b.h}`);
+    assert.ok(at.art[0] - (ART[id].w * MM) / 2 >= b.x && at.art[0] + (ART[id].w * MM) / 2 <= b.x + b.w, `${id} rộng quá khung`);
+  }
 });
 
 test('sơ đồ và danh sách dây trong docs khớp với mã nguồn', () => {
