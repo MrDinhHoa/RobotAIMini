@@ -60,3 +60,16 @@ export function shellInterference(cfg, explode = 0, shellOffset = [0, 0, 0]) {
   };
   return { found, gaps };
 }
+
+// Check mounted modules against all three plates and their spacers, including the inclined LCD.
+export function proDeckInterference() {
+  const robot = buildProModel();
+  robot.root.updateMatrixWorld(true);
+  const parts = robot.layers.flatMap(layer => collect(layer, 'pro'));
+  const supports = parts.filter(p => p.part === 'chassis');
+  return parts.filter(p => robot.meshes.has(p.part) && supports.some(s => {
+    const overlap = s.box.clone().intersect(p.box).getSize(new THREE.Vector3());
+    if (Math.min(...overlap.toArray()) < 0.02) return false;
+    return bvhOf(s).intersectsGeometry(p.geo, I) || contains(s,p) || contains(p,s);
+  })).map(p => p.part);
+}

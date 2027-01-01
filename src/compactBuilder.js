@@ -248,7 +248,7 @@ export function buildShell(D = COMPACT_DIMS, faceHeights = null) {
   const t = D.wallThickness;
   const tex = createProceduralTextures();
   const halfW = D.bodyW / 2;
-  const splitY = pro ? 64 : 34;
+  const splitY = pro ? 60 : 34;
   const y0 = D.groundClearance;
   const R = pro ? 16 : 10;
   const printed = (color, bump, extra = {}) =>
@@ -309,7 +309,7 @@ export function buildShell(D = COMPACT_DIMS, faceHeights = null) {
   side.lineTo(-zRear, splitY);
   side.lineTo(-innerZ(splitY), splitY);
   side.closePath();
-  if (pro) side.holes.push(makeRoundedRectHole(9, 6, 2, 2, 0, 54));
+  if (pro) side.holes.push(makeRoundedRectHole(9, 6, 2, 2, 0, D.sensorY));
   const sideGeo = extrude(side, t).rotateY(Math.PI / 2);
   add(left, sideGeo, charcoal, [-halfW, 0, 0]);
   add(right, sideGeo.clone(), charcoal, [halfW - t, 0, 0]);
@@ -333,8 +333,8 @@ export function buildShell(D = COMPACT_DIMS, faceHeights = null) {
   // Rear plate
   const back = makeRoundedRectShape(D.bodyW, D.roofY - y0, R, 1, 0, (D.roofY + y0) / 2);
   if (pro) {
-    back.holes.push(makeRoundedRectHole(9, 6, 2, 2, 0, 54));
-    for (let i = -3; i <= 3; i++) back.holes.push(makeRoundedRectHole(2, 9, 1, 1, i * 5, 70));
+    back.holes.push(makeRoundedRectHole(9, 6, 2, 2, 0, D.sensorY));
+    for (let i = -3; i <= 3; i++) back.holes.push(makeRoundedRectHole(2, 9, 1, 1, i * 5, D.roofY - 13));
   } else {
     const usbY = D.deckY + BOARD_LIFT + PCB_T + 1.6;
     for (const id of ['s3zero', 'xiao']) back.holes.push(makeRoundedRectHole(10, 4.6, 1.2, 1.2, BOARDS[id].x, usbY));

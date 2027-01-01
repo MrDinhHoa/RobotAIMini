@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shellInterference } from './collision.mjs';
+import { shellInterference, proDeckInterference } from './collision.mjs';
 
 for (const wheelDia of [60, 80]) {
   for (const len of [180, 220, 280]) {
@@ -36,4 +36,8 @@ test('Mini Pro: vỏ cong và mặt nghiêng chừa chỗ cho bánh, LCD, camera
   const config = { model: 'pro' };
   assert.deepEqual(shellInterference(config).found, []);
   assert.ok(shellInterference(config, 0, [2, 0, 0]).found.length > 0);
+});
+
+test('Mini Pro: các bo và pin không xuyên tấm gá hoặc trụ sau khi thu gọn', () => {
+  assert.deepEqual(proDeckInterference(), []);
 });

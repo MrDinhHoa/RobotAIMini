@@ -4,13 +4,15 @@ Mở **Mini Pro** trong thanh chế độ xem. Chọn **Tách ba tầng** để 
 
 | Hạng mục | Kích thước hoặc cách bố trí |
 | --- | --- |
-| Kích thước bao mục tiêu | Dài 140 × rộng 140 × cao 85 mm, gồm bánh |
-| Truyền động | 4 bánh Ø48, tâm bánh tại X = ±56 và Z = ±46 mm, trục cao 24 mm |
-| Ba tấm gá | 82 × 122 × 3 mm, tâm theo chiều cao tại 14, 41 và 64 mm |
-| Lỗ tấm gá | 4 lỗ Ø2,5 mm, tâm cách nhau 72 × 112 mm |
+| Kích thước bao mục tiêu | Dài 114 × rộng 140 × cao 78 mm, gồm bánh |
+| Truyền động | 4 bánh Ø48, tâm bánh tại X = ±56 và Z = ±33 mm, trục cao 24 mm |
+| Ba tấm gá | 82 × 96 × 3 mm, tâm theo chiều cao tại 14, 38 và 59 mm |
+| Lỗ tấm gá | 4 lỗ Ø2,5 mm, tâm cách nhau 72 × 86 mm |
 | Mặt trước | Camera Sense trên LCD ST7789, cảm biến ToF bên dưới |
 | Gầm và mặt bên | QRE1113 ở bốn góc gầm, VL53L0X theo bốn hướng |
 | Đo mẫu trước | Cả cổng USB-C, dây gập, đuôi encoder, đầu nối pin và khoảng tháo lắp |
+
+Hai khe 5 × 12 mm ở hai bên DevKit dành cho dây đi xuyên tầng. Tầng trên chứa thêm INA226 và cầu chì. Khoảng hở danh định trên pin là 4 mm, trên DevKit và mạch 6 V là 5 mm. Đo độ cao giắc, mối hàn và bán kính uốn dây trước khi in.
 
 ## Phân bổ kết nối để làm mẫu
 
@@ -26,4 +28,4 @@ Dùng RP2040 trong mẫu đầu để dành chân cho encoder và cảm biến g
 
 ## Mẫu cơ khí
 
-Chạy `npm run export:pro-deck` để tạo `dist-pro/mini-pro-tam-ga-thu.stl`. STL dùng milimet và chung hình học với tấm gá hiển thị trong ứng dụng. Mẫu này có bốn lỗ trụ để kiểm tra khoảng cách. Cần số đo linh kiện thực tế để đặt lỗ bắt bo, thêm gá motor và chốt lắp vỏ. Vỏ Mini Pro dùng nóc cong R16, mặt trước nghiêng 6° và viền cam rộng 3,8 mm. Tấm gá có khe 42 × 5 mm ở mép trước để chừa chỗ cho LCD. Tệp STEP và sơ đồ đấu dây theo chân module thực tế chưa có.
+Chạy `npm run export:pro-deck` để tạo `dist-pro/mini-pro-tam-ga-thu.stl`. STL dùng milimet và chung hình học với tấm gá hiển thị trong ứng dụng. Mẫu này có bốn lỗ trụ để kiểm tra khoảng cách. Cần số đo linh kiện thực tế để đặt lỗ bắt bo, thêm gá motor và chốt lắp vỏ. Vỏ Mini Pro dùng nóc cong R16, mặt trước nghiêng 6° và viền cam rộng 3,8 mm. Tấm gá có khe 42 × 6 mm ở mép trước để chừa chỗ cho LCD. Tệp STEP và sơ đồ đấu dây theo chân module thực tế chưa có.

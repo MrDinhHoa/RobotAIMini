@@ -542,7 +542,7 @@ function updateDimsHUD() {
     `Khung: ${d.len}×${d.width}mm | Phủ bánh: ${d.len}×${d.totalW}mm | Cao: ${d.totalH}mm | Gầm: ${d.clearance}mm | Lưới: 100mm`;
 
   if (pro) {
-    specsListEl.innerHTML = `<div><strong>Mini Pro · ba tầng</strong> 140 × 140 × 85 mm</div>
+    specsListEl.innerHTML = `<div><strong>Mini Pro · ba tầng</strong> ${d.len} × ${d.totalW} × ${d.totalH} mm</div>
       <div>DevKitC-1 N16R8 · XIAO ESP32S3 Sense · RP2040-Zero</div>
       <div>Pin 2S · 6 V cho hai DRV8833 · 5 V cho mạch</div>
       <div>4 encoder · 4 VL53L0X · 4 cảm biến gầm</div>`;

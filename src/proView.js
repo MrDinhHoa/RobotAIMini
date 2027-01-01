@@ -24,15 +24,15 @@ export function buildProModel() {
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) {
       const wheel = createMecanumWheel(48, 25, -x * z);
-      wheel.position.set(x * 56, 24, z * 46);
+      wheel.position.set(x * 56, 24, z * PRO_SHELL.wb);
       wheels[(z > 0 ? 'f' : 'r') + (x < 0 ? 'l' : 'r')] = wheel;
       wheel.userData.partId = 'mecanum';
       layers[0].add(tagPart(wheel, 'mecanum'));
-      box(layers[0], [32, 2, 12], [x * 23, 16.5, z * 46], 0x435062);
+      box(layers[0], [32, 2, 12], [x * 23, 16.5, z * PRO_SHELL.wb], 0x435062);
       const axle = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 9, 16),
         new THREE.MeshStandardMaterial({ color: 0xb1a28c }));
       axle.rotation.z = Math.PI / 2;
-      axle.position.set(x * 44.5, 24, z * 46);
+      axle.position.set(x * 44.5, 24, z * PRO_SHELL.wb);
       layers[0].add(axle);
     }
   }
@@ -42,7 +42,7 @@ export function buildProModel() {
     if (Object.hasOwn(PRO_FACE, p.id)) mesh.rotation.x = -PRO_SHELL.tilt;
     meshes.set(p.id, mesh);
     const [w,h,l] = p.size;
-    if (p.id.startsWith('motor-')) {
+    if (/^motor--?1-/.test(p.id)) {
       const sign = Math.sign(p.position[0]);
       box(mesh, [10,h+0.1,l+0.1], [sign*12,0,0], 0xb68946);
       box(mesh, [2,h+0.2,l+0.2], [-sign*16,0,0], 0x126453);
@@ -104,7 +104,7 @@ export function routeProLinks(model) {
   group.clear();
   function endpoint(id) {
     const {position:[x,y,z], tier, size} = proParts.get(id);
-    const surface = y > 75 ? y-size[1]/2 : y+size[1]/2;
+    const surface = id === 'touch' ? y-size[1]/2 : y+size[1]/2;
     return [x,surface + model.layers[tier].position.y,z];
   }
   for (const [i,[from,to,,color]] of proLinks.entries()) {
@@ -113,7 +113,7 @@ export function routeProLinks(model) {
     const wire = createWire([a,[a[0],a[1]+4,a[2]], [b[0],b[1]+4,b[2]],b], color);
     // Keep schematic curves inside the roof when the assembly is closed.
     const vertices = wire.geometry.attributes.position;
-    const limit = 82 + model.gHead.position.y;
+    const limit = PRO_SHELL.roofY - 3 + model.gHead.position.y;
     for (let j=0; j<vertices.count; j++) vertices.setY(j,Math.min(limit,vertices.getY(j)));
     wire.userData.link = i;
     group.add(wire);
@@ -128,8 +128,8 @@ export function proBox(id) {
 }
 
 export const proInfo = [
-  {id:'shell', name:'Vỏ Mini Pro', dims:'138,6 × 86,6 × 73 mm', desc:'Vỏ ba tầng, mặt trước có camera và LCD.', mountNotes:'Kiểm tra cửa sổ quang trước khi đóng vỏ.'},
-  {id:'chassis', name:'Tấm gá', dims:'82 × 122 × 3 mm', desc:'Ba tấm gá và trụ cách tầng.', mountNotes:'Căn bốn lỗ trụ M2.'},
+  {id:'shell', name:'Vỏ Mini Pro', dims:'112,6 × 86,6 × 66 mm', desc:'Vỏ ba tầng, mặt trước có camera và LCD.', mountNotes:'Kiểm tra cửa sổ quang trước khi đóng vỏ.'},
+  {id:'chassis', name:'Tấm gá', dims:'82 × 96 × 3 mm', desc:'Ba tấm gá và trụ cách tầng.', mountNotes:'Căn bốn lỗ trụ M2.'},
   {id:'mecanum', name:'Bánh Mecanum', dims:'Ø48 × 25 mm', desc:'Hai bánh trái và hai bánh phải.', mountNotes:'Căn con lăn theo hình chữ X.'},
   ...PRO_PARTS.map(p => ({ ...p, name:proName(p), dims:p.size.join(' × ')+' mm (ngang × cao × dọc)',
     layer:'Tầng '+(p.tier+1), desc:PRO_STAGES[p.tier][0], mountNotes:PRO_STAGES[p.tier][1] })),

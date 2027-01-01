@@ -3,17 +3,23 @@ import { DECK_LEVELS, MOUNT_X, MOUNT_Z } from './proLayout.js';
 
 export function proDeckGeometry() {
   const outline = new THREE.Shape();
-  outline.moveTo(-41, -61);
+  outline.moveTo(-41, -48);
   // Recess for the LCD behind the angled front panel (+Z after rotation).
-  outline.lineTo(-21, -61);
-  outline.lineTo(-21, -56);
-  outline.lineTo(21, -56);
-  outline.lineTo(21, -61);
-  outline.lineTo(41, -61);
-  outline.lineTo(41, 61);
-  outline.lineTo(-41, 61);
+  outline.lineTo(-21, -48);
+  outline.lineTo(-21, -42);
+  outline.lineTo(21, -42);
+  outline.lineTo(21, -48);
+  outline.lineTo(41, -48);
+  outline.lineTo(41, 48);
+  outline.lineTo(-41, 48);
   outline.closePath();
   for (const x of [-MOUNT_X, MOUNT_X]) {
+    // 5 × 12 mm cable channels alongside the DevKit, clear of the motor cradles.
+    const slot = new THREE.Path();
+    slot.absarc(x, 17.5, 2.5, Math.PI, 0, false);
+    slot.absarc(x, 24.5, 2.5, 0, Math.PI, false);
+    slot.closePath();
+    outline.holes.push(slot);
     for (const z of [-MOUNT_Z, MOUNT_Z]) {
       const hole = new THREE.Path();
       hole.absarc(x, z, 1.25, 0, Math.PI * 2, true);

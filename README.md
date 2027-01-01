@@ -82,4 +82,4 @@ Giữ LCD IPS màu 1.47" ST7789 (SPI, 172 × 320), lắp ngang để hiển th�
 
 ## Bản Mini Pro
 
-Bấm **Mini Pro** trong ứng dụng để xem vỏ, ba tầng linh kiện, các bước lắp và đường tín hiệu dự kiến. Kích thước mục tiêu là 140 × 140 × 85 mm. Xem cách bố trí chân và xuất STL tấm gá thử trong [tài liệu Mini Pro](docs/mini-pro.md).
+Bấm **Mini Pro** trong ứng dụng để xem vỏ, ba tầng linh kiện, các bước lắp và đường tín hiệu dự kiến. Kích thước mục tiêu là 114 × 140 × 78 mm. Xem cách bố trí chân và xuất STL tấm gá thử trong [tài liệu Mini Pro](docs/mini-pro.md).
