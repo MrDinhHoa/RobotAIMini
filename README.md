@@ -71,5 +71,9 @@ python tests/e2e/run_e2e.py --url "http://localhost:4173/?xe=60"
 
 ## Việc có thể làm tiếp
 
-- Thử trên Galaxy Tab S10 FE, tay cầm Xbox và khóa Gemini thật.
-- Xuất STL/STEP để in 3D: thêm tai bắt ốc, ngàm cài và lỗ vít cho vỏ.
+Cập nhật 01/01/2027.
+
+1. **Chốt màn hình (chưa quyết, nên làm trước).** Thiết kế đang dùng LCD màu 1.47" ST7789, xe cao 57 mm. Phương án khác là OLED 1.54" SSD1309 128 × 64: mạch khoảng 43 × 37.5 mm, chỉ 4 dây I2C, nhưng một màu và xe phải cao khoảng 65 mm. Chưa thử SSD1309 với driver SSD1306 của Xiaozhi.
+2. **Xuất STL/STEP để in 3D:** thêm tai bắt ốc, ngàm cài và lỗ vít cho vỏ. Làm sau khi chốt màn hình, vì màn hình quyết định chiều cao vỏ.
+3. **Thử trên máy thật:** điện thoại, Galaxy Tab S10 FE, tay cầm Xbox và khóa Gemini.
+4. **In thử sơ đồ** bằng nút **In đúng cỡ (A3)** rồi đo lại thước 50 mm trên giấy.
