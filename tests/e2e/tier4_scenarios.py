@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 import re
 
 from .config import (
@@ -159,7 +160,8 @@ def t4_03(session: E2ESession, cfg: RunConfig) -> None:
         x0, z0 = float(p0.get("x", 0)), float(p0.get("z", 0))
         run_ai_command(p, "tiến tới 3 giây")
         dist = 0.0
-        for _ in range(18):
+        deadline = time.monotonic() + 12  # wall clock, so the result does not depend on FPS
+        while time.monotonic() < deadline:
             wait_frames(p, 2)
             p1 = get_pose(get_debug_state(p))
             dist = math.hypot(float(p1.get("x", 0)) - x0, float(p1.get("z", 0)) - z0)

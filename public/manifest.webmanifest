@@ -1,0 +1,11 @@
+{
+  "name": "Robot AI Mecanum 3D Studio",
+  "short_name": "Robot 3D",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": [{ "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

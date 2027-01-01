@@ -70,7 +70,7 @@ export const PARTS_INFO = [
     id: 'esp32',
     name: 'ESP32 WROOM-32',
     dims: '54 × 28 × 19 mm (cả chân)',
-    layer: 'Tầng 2 (Bên trái)',
+    layer: 'Tầng 2 (Bên trái, nhìn từ trước)',
     color: '#22c55e',
     desc: HARDWARE_SPECS.esp32.notesVi,
     mountNotes: 'Đặt song song bên trái Tầng 2 (x=-26mm), cổng USB hướng ra sau (-Z), vùng ăng-ten PCB hướng ra trước (+Z) giữ keepout >= 12mm.',
@@ -79,7 +79,7 @@ export const PARTS_INFO = [
     id: 's3',
     name: 'ESP32-S3 N16R8',
     dims: '58 × 28 × 19 mm (cả chân)',
-    layer: 'Tầng 2 (Bên phải)',
+    layer: 'Tầng 2 (Bên phải, nhìn từ trước)',
     color: '#6366f1',
     desc: HARDWARE_SPECS.s3.notesVi,
     mountNotes: 'Đặt song song bên phải Tầng 2 (x=+26mm, cách WROOM-32 24mm), 2 cổng USB-C hướng ra sau (-Z), ăng-ten PCB hướng ra trước (+Z).',
@@ -207,12 +207,11 @@ function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = null) {
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xbae6fd,
     transparent: true,
-    opacity: 0.42,
-    roughness: 0.08,
-    metalness: 0.05,
-    reflectivity: 0.9,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
+    opacity: 0.3,
+    roughness: 0.45,
+    metalness: 0,
+    reflectivity: 0.3,
+    envMapIntensity: 0.5,
     side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(geo, mat);
@@ -561,7 +560,7 @@ function createESP32Board(isS3) {
   const canMat = [
     silver,
     silver,
-    new THREE.MeshStandardMaterial({ map: canTex, metalness: 0.72, roughness: 0.28 }),
+    new THREE.MeshStandardMaterial({ map: canTex, color: 0x94a3b8, metalness: 0.3, roughness: 0.55 }),
     silver,
     silver,
     silver,
@@ -891,7 +890,7 @@ function createOLEDAndAudioHead(layout, dims, partGroups) {
     oledTex.needsUpdate = true;
   }
 
-  updateOLED('happy', 'XIAOZHI READY', false, 0);
+  updateOLED('happy', 'XIAOZHI SẴN SÀNG', false, 0);
   return { headGroup: g, updateOLED };
 }
 

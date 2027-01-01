@@ -1,19 +1,26 @@
 """Shared constants, viewports, targets, and requirement contracts for E2E tests."""
 
 import os
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_HTTP_URL = os.environ.get("E2E_TARGET_URL", "http://localhost:5173/")
-SINGLE_HTML_PATH = "/home/antigravity/robot-mecanum-3d/dist-single/robot_mecanum_3d_studio.html"
-DEFAULT_FILE_URL = f"file://{SINGLE_HTML_PATH}"
-DOCS_MD_PATH = "/home/antigravity/robot-mecanum-3d/THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md"
+_SINGLE_HTML = REPO_ROOT / "dist-single" / "robot_mecanum_3d_studio.html"
+SINGLE_HTML_PATH = str(_SINGLE_HTML)
+DEFAULT_FILE_URL = _SINGLE_HTML.as_uri()
+DOCS_MD_PATH = str(REPO_ROOT / "THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md")
 
-CHROME_PATH = "/usr/bin/google-chrome"
-CHROME_ARGS = [
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-    "--enable-webgl",
-    "--ignore-gpu-blocklist",
-]
+CHROME_PATH = os.environ.get("CHROME_PATH") or (
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+    if sys.platform == "win32"
+    else "/usr/bin/google-chrome"
+)
+# E2E_GPU=1 renders on the real GPU (much faster); the default is CPU SwiftShader, which works anywhere.
+CHROME_ARGS = ["--enable-webgl", "--ignore-gpu-blocklist"]
+if os.environ.get("E2E_GPU") != "1":
+    CHROME_ARGS += ["--use-gl=angle", "--use-angle=swiftshader"]
 
 # Viewports (PC & Samsung Galaxy Tab S10 FE + narrow edge)
 PC_1440x900 = {

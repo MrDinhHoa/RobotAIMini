@@ -62,7 +62,7 @@ def t2_f1_01(session: E2ESession, cfg: RunConfig) -> None:
         dims = get_dims(get_debug_state(p))
         assert dims.get("len") == 180
         for k, v in dims.items():
-            if isinstance(v, (int, float)):
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
                 assert math.isfinite(float(v)) and float(v) > 0, f"dims[{k!r}] invalid at len=180: {v!r}"
         tp.assert_clean_runtime()
     finally:

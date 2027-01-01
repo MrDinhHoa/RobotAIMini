@@ -4,12 +4,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test tests/unit/specs.test.mjs tests/unit/shell-collision.test.mjs",
+    "build:single": "node scripts/build-single.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "preview": "vite preview --port 4173"
   },
   "dependencies": {
-    "three": "^0.172.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "vite": "^6.0.0"
+    "three-mesh-bvh": "^0.10.1",
+    "vite": "^8.4.6"
   }
 }

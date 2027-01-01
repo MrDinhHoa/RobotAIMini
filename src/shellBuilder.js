@@ -768,6 +768,25 @@ export function buildGameShell(cfg, layout, textures = null) {
   collarGeo.translate(0, 0, -3.1);
   upperHoodGroup.add(collarMesh);
 
+  // Side gussets closing the wedge between the vertical hood front edge and the 10° canted visor ring
+  const visorBackZ = (localY) =>
+    layout.oled.z + 1.4 * Math.cos(layout.oled.rotX) + localY * Math.sin(layout.oled.rotX);
+  const gussetBotY = canopyBotY + 10.6; // directly above cheek armor
+  const gussetTopY = roofY - 19;
+  const gussetShape = new THREE.Shape();
+  gussetShape.moveTo(hoodZFront - 2, gussetBotY);
+  gussetShape.lineTo(visorBackZ(gussetBotY - layout.oled.y), gussetBotY);
+  gussetShape.lineTo(visorBackZ(gussetTopY - layout.oled.y), gussetTopY);
+  gussetShape.lineTo(hoodZFront - 2, gussetTopY);
+  gussetShape.closePath();
+  const gussetGeo = normalizeExtrudeUVs(new THREE.ExtrudeGeometry(gussetShape, { depth: 1.9, bevelEnabled: false }));
+  gussetGeo.rotateY(-Math.PI / 2); // extrude depth -> X ∈ [-1.9, 0]
+  for (const sideSign of [-1, 1]) {
+    const gusset = new THREE.Mesh(gussetGeo, charcoalMat);
+    gusset.position.x = sideSign > 0 ? halfW - 0.3 : -halfW + 2.2; // |X| ∈ [75.8, 77.7]
+    upperHoodGroup.add(gusset);
+  }
+
   // ---------------------------------------------------------------------------
   // 2. Safety-Orange Beveled Visor Ring + PEI Faceplate + Smoked Glass Visor
   // ---------------------------------------------------------------------------
@@ -887,6 +906,16 @@ export function buildGameShell(cfg, layout, textures = null) {
   const bridgeMesh = new THREE.Mesh(bridgeGeo, charcoalDarkMat);
   bridgeMesh.position.set(0, 0, halfL - 5.9); // Z ∈ [halfL - 6.2, halfL - 0.8]
   chinGroup.add(bridgeMesh);
+
+  // Corner fillers behind the rounded visor corners (between bridge top and collar bottom)
+  const fillBotY = bridgeTopY - 1;
+  const fillTopY = layout.oled.y - 21;
+  const fillGeo = new THREE.BoxGeometry(13, fillTopY - fillBotY, 0.75);
+  for (const sideSign of [-1, 1]) {
+    const filler = new THREE.Mesh(fillGeo, charcoalDarkMat);
+    filler.position.set(sideSign * 69, (fillBotY + fillTopY) / 2, halfL - 6.1);
+    chinGroup.add(filler);
+  }
 
   // Outer hollow side cheek armor walls (|X| ∈ [75.8, 78.0], Z ∈ [halfL - 17.5, halfL - 1.5])
   // Strictly outside lowerPlate (|X|<=75.4) & standoffs (|X|<=74.6), ahead of JGA25-370 (Z_max=halfL-18.0)
@@ -1079,6 +1108,26 @@ export function buildGameShell(cfg, layout, textures = null) {
     targetSideGroup.add(accentMesh);
   }
 
+  // Lower flank walls closing the hull between canopy and belly, with round motor-shaft/screw windows
+  const flankZRear = -halfL + 3;
+  const flankZFront = halfL - 17.6;
+  const flankShape = new THREE.Shape();
+  flankShape.moveTo(flankZRear, groundClearance + 1);
+  flankShape.lineTo(flankZFront, groundClearance + 1);
+  flankShape.lineTo(flankZFront, canopyBotY - 0.05);
+  flankShape.lineTo(flankZRear, canopyBotY - 0.05);
+  flankShape.closePath();
+  const shaftHoleR = is370 ? 12.6 : 7;
+  for (const zSign of [-1, 1]) flankShape.holes.push(makeCircleHole(zSign * wb, wheelR, shaftHoleR));
+  const flankGeo = normalizeExtrudeUVs(new THREE.ExtrudeGeometry(flankShape, { depth: 2, bevelEnabled: false }));
+  flankGeo.rotateY(-Math.PI / 2);
+  for (const sideSign of [-1, 1]) {
+    const flank = new THREE.Mesh(flankGeo, charcoalDarkMat);
+    flank.position.x = sideSign > 0 ? halfW - 0.2 : -halfW + 2.2; // |X| ∈ [75.8, 77.8]
+    (sideSign < 0 ? sidePodsLeft : sidePodsRight).add(flank);
+    addXrayEdge(flankGeo, flank);
+  }
+
   // 4× Sculpted Wheel-Arch Guard Brows above each wheel
   const archRin = wheelR + (is370 ? 8.5 : 8.0); // 38.0 (Ø60) / 48.5 (Ø80) -> >= 7.16mm above roller tip
   const archRout = archRin + 5.5;
@@ -1159,12 +1208,12 @@ export function buildGameShell(cfg, layout, textures = null) {
   // 6. Rear Service Panel (Z = -len / 2) aligned with layout cutouts
   // ---------------------------------------------------------------------------
   const rearBotY = groundClearance;
-  const rearTopY = canopyBotY + 26;
+  const rearTopY = roofY - 2.9; // full height: closes the hood opening behind the electronics tray
   const rearH = rearTopY - rearBotY;
   const rearMidY = (rearBotY + rearTopY) / 2;
   const chargeCenterY = lowerDeckY + 6.5;
 
-  const rearShape = makeRoundedRectShape(bodyW - 6.6, rearH, 7, 6, 0, rearMidY);
+  const rearShape = makeRoundedRectShape(bodyW - 6.6, rearH, 15, 6, 0, rearMidY);
   // ESP32-S3 dual USB-C window (x = +26, y = midTrayY + 6.2)
   rearShape.holes.push(makeRoundedRectHole(22, 9, 2, 2, layout.s3.x, midTrayY + 6.2));
   // ESP32 WROOM-32 USB window (x = -26, y = midTrayY + 6.2)

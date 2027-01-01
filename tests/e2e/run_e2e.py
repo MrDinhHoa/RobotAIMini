@@ -92,6 +92,7 @@ def _print_list(tests: list[TestCase]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(
         description="Opaque-Box E2E Test Runner for Robot AI Mecanum 3D Studio (Feature F9)"
     )

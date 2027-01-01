@@ -23,6 +23,13 @@ const chkFollow = document.getElementById('chk-follow');
 const btnReset = document.getElementById('btn-reset');
 const btnEstop = document.getElementById('btn-estop');
 
+const btnFocus = document.getElementById('btn-focus-part');
+const btnFull = document.getElementById('btn-full');
+const selShellMode = document.getElementById('sel-shell-mode');
+const selQuality = document.getElementById('sel-quality');
+const joystickEl = document.getElementById('touch-joystick');
+const knobEl = document.getElementById('joystick-knob');
+
 const slExplode = document.getElementById('sl-explode');
 const valExplode = document.getElementById('val-explode');
 const selWheel = document.getElementById('sel-wheel');
@@ -40,6 +47,7 @@ const pwmEls = {
 const partChipsEl = document.getElementById('part-chips');
 const partDetailEl = document.getElementById('part-detail');
 const specsListEl = document.getElementById('specs-list');
+const specsLayoutEl = document.getElementById('specs-layout');
 const geminiKeyEl = document.getElementById('gemini-key');
 const cmdInputEl = document.getElementById('cmd-input');
 const btnSendEl = document.getElementById('btn-send');
@@ -72,7 +80,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.maxPolarAngle = Math.PI / 2 - 0.03;
-controls.minDistance = 120;
+controls.minDistance = 70;
 controls.maxDistance = 1100;
 controls.target.set(0, 42, 0);
 controls.update();
@@ -262,15 +270,17 @@ const state = {
   explode: 0,
   shellMode: 'solid',
   qualityMode: 'high',
-  selectedPart: 's3',
+  selectedPart: 'shell',
   x: 0,
   z: 0,
   yaw: 0,
-  touchMove: { vy: 0, vx: 0, w: 0 },
+  joystick: { id: null, vx: 0, vy: 0 },
+  rotPointers: new Map(), // pointerId -> -1 | 1
+  estopLatched: false, // stays on until every held input returns to neutral
   keys: new Set(),
   aiTask: null, // { vy, vx, w, until, label }
   oledMood: 'happy',
-  oledText: 'XIAOZHI READY',
+  oledText: 'XIAOZHI SẴN SÀNG',
   ledMode: 'ready',
   lastTrailX: 0,
   lastTrailZ: 0,
@@ -286,6 +296,20 @@ let dimGroup = null;
 let dimAnchors = [];
 let dimTags = [];
 const originalEmissive = new WeakMap();
+const materialsOf = (obj) => (Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : []);
+const sharedTextures = new Set(Object.values(studioTextures));
+
+function disposeTree(root) {
+  root.traverse((obj) => {
+    obj.geometry?.dispose();
+    for (const mat of materialsOf(obj)) {
+      for (const key of ['map', 'emissiveMap']) {
+        if (mat[key] && !sharedTextures.has(mat[key])) mat[key].dispose();
+      }
+      mat.dispose();
+    }
+  });
+}
 let lastWheelSpeeds = { fl: 0, fr: 0, rl: 0, rr: 0 };
 
 function updateDebugSnapshot() {
@@ -294,6 +318,7 @@ function updateDebugSnapshot() {
     dims: robot.dims,
     validation: robot.validation,
     shellMode: state.shellMode,
+    quality: state.qualityMode,
     qualityMode: state.qualityMode,
     selectedPart: state.selectedPart,
     wheelSpeeds: { ...lastWheelSpeeds },
@@ -314,12 +339,9 @@ function enableShadowsAndStoreEmissive(root) {
     if (obj.isMesh) {
       obj.castShadow = !obj.userData?.noCastShadow;
       obj.receiveShadow = true;
-      if (obj.material && !Array.isArray(obj.material) && obj.material.emissive) {
-        if (!originalEmissive.has(obj.material)) {
-          originalEmissive.set(obj.material, {
-            color: obj.material.emissive.clone(),
-            intensity: obj.material.emissiveIntensity ?? 1,
-          });
+      for (const mat of materialsOf(obj)) {
+        if (mat.emissive && !originalEmissive.has(mat)) {
+          originalEmissive.set(mat, { color: mat.emissive.clone(), intensity: mat.emissiveIntensity ?? 1 });
         }
       }
     }
@@ -335,9 +357,54 @@ function createDimSegment(p1, p2, color) {
   return new THREE.Line(geo, mat);
 }
 
+// Explode travel per layer, as a multiple of the slider value
+const EXPLODE_K = { drive: 0, deck1: 0.28, deck2: 0.68, shell: 1.42, head: 2.25 };
+
+// Real hardware envelopes (from robotSpecs layout) + the layer each part travels with
+function getPartBoxes(id) {
+  const L = robot.layout;
+  const map = {
+    mecanum: ['drive', [['Bánh', L.wheels.fr], ['', L.wheels.fl], ['', L.wheels.rl], ['', L.wheels.rr]]],
+    battery: ['deck1', [['Pin 2S + BMS', L.battery]]],
+    buck: ['deck1', [['LM2596S', L.buck]]],
+    driver: ['deck1', [['TB6612FNG', L.driver1], ['', L.driver2]]],
+    hcsr04: ['deck1', [['HC-SR04', L.hcsr04]]],
+    esp32: ['deck2', [['ESP32 WROOM-32', L.esp32]]],
+    s3: ['deck2', [['ESP32-S3', L.s3]]],
+    oled: ['head', [['OLED 1.3"', L.oled]]],
+    audio: ['head', [['Hộp loa 2828', L.acousticPod], ['MAX98357A', L.amp], ['INMP441', L.inmp441]]],
+  };
+  return map[id] ?? null; // shell & chassis are already covered by the overall guides
+}
+
+function addPartCallouts(specs) {
+  const entry = getPartBoxes(state.selectedPart);
+  if (!entry) return;
+  const [layer, items] = entry;
+  const dy = state.explode * EXPLODE_K[layer];
+  for (const [label, p] of items) {
+    const { w, h, l } = p.bbox;
+    const box = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(w + 1, h + 1, l + 1)),
+      new THREE.LineBasicMaterial({ color: 0xf0abfc, transparent: true, opacity: 0.95, depthTest: false })
+    );
+    box.renderOrder = 10;
+    box.position.set(p.x, p.y + dy, p.z);
+    dimGroup.add(box);
+    if (label) {
+      specs.push({
+        pos: new THREE.Vector3(p.x, p.y + dy + h / 2 + 7, p.z),
+        text: `${label}: ${l}×${w}×${h} mm`,
+        color: '#f0abfc',
+      });
+    }
+  }
+}
+
 function rebuildDimGuides() {
   if (dimGroup) {
-    robot.root.remove(dimGroup);
+    dimGroup.removeFromParent();
+    disposeTree(dimGroup);
   }
   dimLabelsEl.innerHTML = '';
   dimAnchors = [];
@@ -345,8 +412,12 @@ function rebuildDimGuides() {
 
   if (!robot) return;
   const { len, totalW, totalH, clearance } = robot.dims;
-  const expOffset = state.explode * 2.25;
+  const expOffset = state.explode * EXPLODE_K.head;
   const hTotal = Math.round(totalH + expOffset);
+  const heightText =
+    state.explode > 0
+      ? `Đang tách tầng: ${hTotal} mm (lắp xong ${totalH} mm)`
+      : `Cao: ${totalH} mm (Gầm ${clearance} mm)`;
 
   dimGroup = new THREE.Group();
   const halfL = len / 2;
@@ -377,8 +448,10 @@ function rebuildDimGuides() {
   const specs = [
     { pos: new THREE.Vector3(lx + 10, 6, 0), text: `Dài khung: ${len} mm`, color: '#facc15' },
     { pos: new THREE.Vector3(0, 6, wz + 12), text: `Phủ bánh: ${totalW} mm`, color: '#38bdf8' },
-    { pos: new THREE.Vector3(hx, hTotal + 16, hz), text: `Cao: ${hTotal} mm (Gầm ${clearance}mm)`, color: '#4ade80' },
+    { pos: new THREE.Vector3(hx, hTotal + 16, hz), text: heightText, color: '#4ade80' },
   ];
+
+  addPartCallouts(specs);
 
   for (const s of specs) {
     const tag = document.createElement('div');
@@ -393,7 +466,9 @@ function rebuildDimGuides() {
 
 function rebuildRobot() {
   if (robot) {
+    dimGroup?.removeFromParent();
     scene.remove(robot.root);
+    disposeTree(robot.root);
   }
   robot = buildRobotModel({
     len: state.len,
@@ -425,10 +500,10 @@ function rebuildRobot() {
 function applyExplode() {
   if (!robot) return;
   const e = state.explode;
-  robot.gDeck1.position.y = e * 0.28;
-  robot.gDeck2.position.y = e * 0.68;
-  if (robot.gShell) robot.gShell.position.y = e * 1.42;
-  robot.gHead.position.y = e * 2.25;
+  robot.gDeck1.position.y = e * EXPLODE_K.deck1;
+  robot.gDeck2.position.y = e * EXPLODE_K.deck2;
+  if (robot.gShell) robot.gShell.position.y = e * EXPLODE_K.shell;
+  robot.gHead.position.y = e * EXPLODE_K.head;
   // Hide curved wires if heavily exploded so layers look clean
   robot.gWires.visible = chkWires.checked && e < 12;
 }
@@ -440,12 +515,45 @@ function updateDimsHUD() {
     `Khung: ${d.len}×${d.width}mm | Phủ bánh: ${d.len}×${d.totalW}mm | Cao: ${d.totalH}mm | Gầm: ${d.clearance}mm | Lưới: 100mm`;
 
   specsListEl.innerHTML = `
-    <div><strong>Khung mica 2 tầng:</strong> ${d.len} × ${d.width} × 3 mm (trụ đồng 35mm)</div>
-    <div><strong>Phủ ngoài 4 bánh:</strong> ${d.len} × ${d.totalW} mm (Trục cơ sở ${d.wheelbase} mm)</div>
-    <div><strong>Chiều cao tổng thể:</strong> ${d.totalH} mm (Khoảng sáng gầm ${d.clearance} mm)</div>
-    <div><strong>Kiến trúc 2 não:</strong> ESP32 (Xbox BLE + 4 PWM) ↔ UART ↔ ESP32-S3 (Xiaozhi ↔ NAS DS224+)</div>
-    <div><strong>Nguồn 2S 18650:</strong> 7.4V 3000mAh → Buck LM2596 5V 3A → Mạch &amp; TB6612FNG</div>
+    <div><strong>Vỏ ngoài:</strong> ${d.len} × ${d.railW} × ${d.totalH} mm, vách ${d.wallThickness} mm, dung sai in ${d.tolerance} mm</div>
+    <div><strong>Phủ ngoài 4 bánh:</strong> ${d.len} × ${d.totalW} mm (trục cơ sở ${d.wheelbase} mm)</div>
+    <div><strong>Khoảng sáng gầm:</strong> ${d.clearance} mm</div>
+    <div><strong>Khung 2 tầng:</strong> tấm dày 2.5 mm, 4 trụ đồng M3 × 19.5 mm</div>
+    <div><strong>2 bộ não:</strong> ESP32 (tay cầm Xbox + 4 kênh PWM) ↔ UART ↔ ESP32-S3 (Xiaozhi AI ↔ NAS DS224+)</div>
+    <div><strong>Nguồn:</strong> Pin 2S 18650 (7.4 V) → LM2596S 5 V 3 A cho mạch; TB6612FNG lấy thẳng 7.4 V cho motor</div>
   `;
+  renderLayoutReport();
+}
+
+const CLEARANCE_ROWS = [
+  ['wheelSideGapMm', 'Bánh xe ↔ thành vỏ', 6],
+  ['motorToDeck1YClearanceMm', 'Motor ↔ đáy tầng 1', 0],
+  ['driverTopAirflowMm', 'Khe thoáng trên TB6612FNG', 4],
+  ['minRfKeepoutMm', 'Ăng-ten ↔ linh kiện gần nhất', 12],
+  ['hcsr04FovClearMm', 'Góc quét HC-SR04 ↔ vật cản', 0],
+];
+
+function renderLayoutReport() {
+  const { valid, warnings, clearances } = robot.validation;
+  specsLayoutEl.replaceChildren();
+  const head = document.createElement('div');
+  head.className = `fit-status ${valid ? 'ok' : 'bad'}`;
+  head.textContent = valid ? '✔ Bố trí hợp lệ, không va chạm' : `✖ Có ${warnings.length} cảnh báo bố trí`;
+  specsLayoutEl.append(head);
+  const addRow = (label, value) => {
+    const row = document.createElement('div');
+    row.className = 'fit-row';
+    const a = document.createElement('span');
+    a.textContent = label;
+    const b = document.createElement('strong');
+    b.textContent = value;
+    row.append(a, b);
+    specsLayoutEl.append(row);
+  };
+  for (const [key, label, min] of CLEARANCE_ROWS) {
+    addRow(label, `${clearances[key].toFixed(1)} mm${min ? ` (cần ≥ ${min})` : ''}`);
+  }
+  for (const w of warnings) addRow(w, '');
 }
 
 // ---------- Part Inspector & Highlight ----------
@@ -453,7 +561,7 @@ function renderPartChips() {
   partChipsEl.innerHTML = '';
   for (const p of PARTS_INFO) {
     const btn = document.createElement('button');
-    btn.className = 'chip-btn';
+    btn.className = 'part-btn';
     btn.dataset.part = p.id;
     btn.textContent = p.name.split('(')[0].trim();
     btn.addEventListener('click', () => selectPart(p.id));
@@ -463,17 +571,21 @@ function renderPartChips() {
 
 function applyPartHighlight() {
   if (!robot) return;
+  // The shell covers the whole robot, so it only gets a faint tint
+  const strength = state.selectedPart === 'shell' ? 0.03 : 0.28;
   robot.root.traverse((obj) => {
-    if (!obj.isMesh || !obj.material || Array.isArray(obj.material) || !obj.material.emissive) return;
-    if (obj.userData?.isStatusLed) return;
-    const orig = originalEmissive.get(obj.material);
-    if (!orig) return;
-    if (obj.userData.partId === state.selectedPart) {
-      obj.material.emissive.setHex(0x38bdf8);
-      obj.material.emissiveIntensity = 0.42;
-    } else {
-      obj.material.emissive.copy(orig.color);
-      obj.material.emissiveIntensity = orig.intensity;
+    if (!obj.isMesh || obj.userData?.isStatusLed) return;
+    const selected = obj.userData.partId === state.selectedPart;
+    for (const mat of materialsOf(obj)) {
+      const orig = originalEmissive.get(mat);
+      if (!orig || mat === robot.shellCtx.chinLedMat || mat === robot.shellCtx.rearLedMat) continue;
+      if (selected) {
+        mat.emissive.setHex(0x38bdf8);
+        mat.emissiveIntensity = strength;
+      } else {
+        mat.emissive.copy(orig.color);
+        mat.emissiveIntensity = orig.intensity;
+      }
     }
   });
 }
@@ -481,7 +593,7 @@ function applyPartHighlight() {
 function selectPart(id) {
   state.selectedPart = id;
   const info = PARTS_INFO.find((p) => p.id === id) || PARTS_INFO[0];
-  for (const btn of partChipsEl.querySelectorAll('.chip-btn')) {
+  for (const btn of partChipsEl.querySelectorAll('.part-btn')) {
     btn.classList.toggle('active', btn.dataset.part === info.id);
     if (btn.dataset.part === info.id) {
       btn.style.borderColor = info.color;
@@ -498,8 +610,10 @@ function selectPart(id) {
     </div>
     <div><strong>Kích thước thật:</strong> <code style="color:#facc15">${info.dims}</code></div>
     <div style="color:#cbd5e1">${info.desc}</div>
+    <div style="color:#94a3b8"><strong style="color:#e2e8f0">Cách lắp:</strong> ${info.mountNotes}</div>
   `;
   applyPartHighlight();
+  rebuildDimGuides();
   updateDebugSnapshot();
 }
 
@@ -541,26 +655,93 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // ---------- Camera Presets ----------
-function setCameraPreset(preset) {
-  document.querySelectorAll('[data-cam]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.cam === preset);
-  });
-  const cx = state.x;
-  const cz = state.z;
-  controls.target.set(cx, 42, cz);
+const CAM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+let camTween = null;
 
-  if (preset === 'iso') {
-    camera.position.set(cx + 275, 205, cz + 315);
-  } else if (preset === 'top') {
-    camera.position.set(cx, 450, cz + 1);
-    controls.target.set(cx, 0, cz);
-  } else if (preset === 'side') {
-    camera.position.set(cx + 350, 88, cz);
-  } else if (preset === 'front') {
-    camera.position.set(cx, 96, cz + 340);
-  }
-  controls.update();
+function flyCamera(pos, target) {
+  camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now() };
+  if (CAM_MS === 0) stepCamera(Infinity);
 }
+function stepCamera(now) {
+  if (!camTween) return;
+  const k = Math.min(1, (now - camTween.start) / Math.max(1, CAM_MS));
+  const e = 1 - (1 - Math.max(0, k)) ** 3;
+  camera.position.lerpVectors(camTween.p0, camTween.p1, e);
+  controls.target.lerpVectors(camTween.t0, camTween.t1, e);
+  if (k >= 1) camTween = null;
+}
+// Move the camera rig with the robot, including any flight in progress
+function shiftCamera(dx, dz) {
+  for (const v of [camera.position, controls.target, camTween?.p0, camTween?.t0, camTween?.p1, camTween?.t1]) {
+    if (v) v.set(v.x + dx, v.y, v.z + dz);
+  }
+}
+const cancelCamTween = () => { camTween = null; };
+canvas.addEventListener('pointerdown', cancelCamTween);
+canvas.addEventListener('wheel', cancelCamTween, { passive: true });
+
+// Offsets are in the robot frame (+Z = robot front), so presets stay right after the robot turns
+const CAM_PRESETS = {
+  iso: { pos: [275, 163, 315], y: 42 },
+  top: { pos: [0, 450, 1], y: 0 },
+  side: { pos: [350, 46, 0], y: 42 },
+  front: { pos: [0, 54, 340], y: 42 },
+  drive: { pos: [0, 190, -400], y: 50 },
+};
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+let activePreset = null; // cleared as soon as the user moves the camera by hand
+controls.addEventListener('start', () => { activePreset = null; });
+
+function setCameraPreset(preset) {
+  const cfg = CAM_PRESETS[preset];
+  if (!cfg) return;
+  activePreset = preset;
+  document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === preset));
+  // Step back on narrow canvases and when the exploded stack gets tall
+  const fit = Math.max(1, 1.45 / camera.aspect) * (1 + state.explode * 0.011);
+  const target = new THREE.Vector3(state.x, cfg.y + state.explode * 1.25, state.z);
+  const pos = new THREE.Vector3(...cfg.pos).multiplyScalar(fit).applyAxisAngle(Y_AXIS, state.yaw).add(target);
+  flyCamera(pos, target);
+}
+
+const FOCUS_DIR = {
+  oled: [0.35, 0.3, 1], hcsr04: [0.35, 0.25, 1], buck: [0.45, 0.8, -1], audio: [0.5, 1, 0.7], mecanum: [1, 0.35, 0.55],
+};
+const OUTSIDE_PARTS = new Set(['shell', 'mecanum', 'oled', 'hcsr04']);
+
+function focusSelectedPart() {
+  const id = state.selectedPart;
+  if (!OUTSIDE_PARTS.has(id) && state.shellMode === 'solid') applyShellMode('xray'); // hidden inside a closed shell
+  const entry = getPartBoxes(id);
+  let center;
+  let size;
+  if (entry) {
+    const p = entry[1][0][1];
+    center = new THREE.Vector3(p.x, p.y + state.explode * EXPLODE_K[entry[0]], p.z);
+    size = Math.max(p.bbox.w, p.bbox.h, p.bbox.l);
+  } else {
+    const k = id === 'shell' ? EXPLODE_K.shell : EXPLODE_K.deck1;
+    center = new THREE.Vector3(0, robot.dims.totalH / 2 + state.explode * k, 0);
+    size = robot.dims.len * 0.62;
+  }
+  robot.root.updateMatrixWorld();
+  const target = robot.root.localToWorld(center);
+  const dir = new THREE.Vector3(...(FOCUS_DIR[id] ?? [0.7, 0.8, 0.8])).normalize().applyAxisAngle(Y_AXIS, state.yaw);
+  const dist = Math.max(130, size * 2.9) * Math.max(1, 1.2 / camera.aspect);
+  document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
+  activePreset = null;
+  flyCamera(dir.multiplyScalar(dist).add(target), target);
+  canvasWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+btnFocus.addEventListener('click', focusSelectedPart);
+
+btnFull.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else canvasWrap.requestFullscreen?.().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => {
+  btnFull.textContent = document.fullscreenElement ? 'Thu nhỏ' : 'Toàn màn hình';
+});
 
 document.querySelectorAll('[data-cam]').forEach((btn) => {
   btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
@@ -576,11 +757,28 @@ chkWires.addEventListener('change', () => {
   applyExplode();
 });
 
+function applyShellMode(mode) {
+  state.shellMode = mode;
+  selShellMode.value = mode;
+  setShellMode(robot.shellCtx, mode);
+  updateDebugSnapshot();
+}
+selShellMode.addEventListener('change', () => applyShellMode(selShellMode.value));
+
+selQuality.addEventListener('change', () => {
+  state.qualityMode = selQuality.value;
+  keyLight.castShadow = state.qualityMode === 'high';
+  if (state.qualityMode === 'eco') disposeComposer();
+  resizeRenderer();
+  updateDebugSnapshot();
+});
+
 slExplode.addEventListener('input', () => {
   state.explode = Number(slExplode.value);
   valExplode.textContent = `${state.explode} mm`;
   applyExplode();
   rebuildDimGuides();
+  if (activePreset) setCameraPreset(activePreset);
 });
 
 selWheel.addEventListener('change', () => {
@@ -596,15 +794,14 @@ slLen.addEventListener('input', () => {
 });
 
 function emergencyStop() {
-  state.touchMove = { vy: 0, vx: 0, w: 0 };
+  state.estopLatched = true;
   state.aiTask = null;
-  state.keys.clear();
   state.oledMood = 'alert';
-  state.oledText = 'E-STOP';
+  state.oledText = 'DỪNG KHẨN CẤP';
   state.ledMode = 'estop';
   state.lastActivityAt = performance.now();
   if (robot) {
-    robot.updateOLED('alert', 'E-STOP ACTIVE', false);
+    robot.updateOLED('alert', 'DỪNG KHẨN CẤP', false);
     robot.updateStatusLEDs?.('estop');
   }
   badgeModeEl.textContent = 'CHẾ ĐỘ: DỪNG KHẨN CẤP';
@@ -621,7 +818,7 @@ btnReset.addEventListener('click', () => {
   state.yaw = 0;
   state.aiTask = null;
   state.oledMood = 'happy';
-  state.oledText = 'XIAOZHI READY';
+  state.oledText = 'XIAOZHI SẴN SÀNG';
   state.ledMode = 'ready';
   state.lastActivityAt = performance.now();
   trailPoints.length = 0;
@@ -632,44 +829,90 @@ btnReset.addEventListener('click', () => {
   if (robot) {
     robot.root.position.set(0, 0, 0);
     robot.root.rotation.y = 0;
-    robot.updateOLED('happy', 'XIAOZHI READY', false);
+    robot.updateOLED('happy', 'XIAOZHI SẴN SÀNG', false);
     robot.updateStatusLEDs?.('ready');
   }
   if (chkFollow.checked) {
-    camera.position.x += dx;
-    camera.position.z += dz;
-    controls.target.x += dx;
-    controls.target.z += dz;
+    shiftCamera(dx, dz);
     controls.update();
   }
   badgeModeEl.textContent = 'CHẾ ĐỘ: VỀ GỐC (0,0)';
   updateDebugSnapshot();
 });
 
-// Touch D-Pad & Rotate buttons
-document.querySelectorAll('[data-move]').forEach((btn) => {
-  const [vy, vx, w] = btn.dataset.move.split(',').map(Number);
-  const start = (e) => {
+// Analog joystick + rotate pad: each finger is tracked by its own pointerId, so
+// strafing and turning work at the same time on a tablet.
+function setJoystick(dx, dy) {
+  const radius = joystickEl.clientWidth * 0.36;
+  const mag = Math.hypot(dx, dy);
+  const k = mag > radius ? radius / mag : 1;
+  knobEl.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  const nx = (dx * k) / radius;
+  const ny = (dy * k) / radius;
+  const dead = Math.hypot(nx, ny) < 0.12;
+  state.joystick.vx = dead ? 0 : nx;
+  state.joystick.vy = dead ? 0 : -ny;
+}
+function joystickFromEvent(e) {
+  const b = joystickEl.getBoundingClientRect();
+  setJoystick(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2);
+}
+function releaseJoystick() {
+  state.joystick.id = null;
+  joystickEl.classList.remove('active');
+  setJoystick(0, 0);
+}
+joystickEl.addEventListener('pointerdown', (e) => {
+  if (state.joystick.id !== null) return;
+  e.preventDefault();
+  joystickEl.setPointerCapture(e.pointerId);
+  state.joystick.id = e.pointerId;
+  state.aiTask = null;
+  joystickEl.classList.add('active');
+  joystickFromEvent(e);
+});
+joystickEl.addEventListener('pointermove', (e) => {
+  if (e.pointerId === state.joystick.id) joystickFromEvent(e);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  joystickEl.addEventListener(type, (e) => {
+    if (e.pointerId === state.joystick.id) releaseJoystick();
+  });
+}
+
+document.querySelectorAll('[data-rot]').forEach((btn) => {
+  btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
     state.aiTask = null;
-    state.touchMove = { vy, vx, w };
+    state.rotPointers.set(e.pointerId, Number(btn.dataset.rot));
     btn.classList.add('active');
-  };
-  const end = () => {
-    state.touchMove = { vy: 0, vx: 0, w: 0 };
-    btn.classList.remove('active');
-  };
-  btn.addEventListener('pointerdown', start);
-  btn.addEventListener('pointerup', end);
-  btn.addEventListener('pointerleave', end);
-  btn.addEventListener('pointercancel', end);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    btn.addEventListener(type, (e) => {
+      state.rotPointers.delete(e.pointerId);
+      btn.classList.remove('active');
+    });
+  }
+});
+document.querySelectorAll('.touch-pad').forEach((el) => el.addEventListener('contextmenu', (e) => e.preventDefault()));
+
+// Never keep driving after the page loses focus
+window.addEventListener('blur', () => {
+  state.keys.clear();
+  state.rotPointers.clear();
+  releaseJoystick();
 });
 
 // Keyboard WASD / Arrows / Q-E / Space
 window.addEventListener('keydown', (e) => {
-  if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const el = document.activeElement;
+  const typing = el && ((el.tagName === 'INPUT' && ['text', 'password'].includes(el.type)) || el.tagName === 'TEXTAREA');
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    e.preventDefault(); // arrows would scroll the page or move a focused slider
+    if (e.repeat) return;
     state.aiTask = null;
     state.keys.add(k);
   } else if (k === ' ') {
@@ -688,50 +931,33 @@ function parseLocalCommand(raw) {
   const secMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:giây|s\b)/);
   const durMs = (secMatch ? Math.min(8, Math.max(0.5, parseFloat(secMatch[1]))) : 2) * 1000;
 
-  if (s.includes('dừng') || s.includes('stop')) {
-    return { action: 'stop', label: 'STOP', mood: 'alert' };
+  const has = (...words) => words.some((w) => s.includes(w));
+  const move = (vy, vx, w, label, mood = 'happy') => ({ vy, vx, w, durMs, label, mood });
+
+  if (has('dừng', 'stop')) return { action: 'stop' };
+  if (has('ngủ', 'nghỉ', 'zzz')) return { action: 'mood', label: 'NGHỈ NGƠI', mood: 'sleep' };
+  if (has('vui', 'cười')) return { action: 'mood', label: 'XIAOZHI VUI VẺ', mood: 'happy' };
+
+  const math = s.match(/(\d+(?:\.\d+)?)\s*([+\-*/x:])\s*(\d+(?:\.\d+)?)/);
+  if (math) {
+    const a = parseFloat(math[1]);
+    const b = parseFloat(math[3]);
+    const op = math[2];
+    const res = op === '+' ? a + b : op === '-' ? a - b : op === '*' || op === 'x' ? a * b : b ? a / b : NaN;
+    const shown = Number.isFinite(res) ? +res.toFixed(2) : 'LỖI';
+    return { action: 'mood', label: `${a}${op}${b}=${shown}`, mood: 'happy' };
   }
-  if (s.includes('ngủ') || s.includes('sleep') || s.includes('zzz')) {
-    return { action: 'mood', label: 'NGHỈ NGƠI', mood: 'sleep' };
+
+  const side = has('trái') ? -1 : has('phải') ? 1 : 0;
+  const back = has('lùi', 'xuống');
+  if (has('chéo') && side) {
+    return move(back ? -0.85 : 0.85, side * 0.85, 0, `CHÉO ${back ? 'LÙI' : 'TIẾN'} ${side < 0 ? 'TRÁI' : 'PHẢI'}`);
   }
-  if (s.includes('vui') || s.includes('happy') || s.includes('cười')) {
-    return { action: 'mood', label: 'XIAOZHI HAPPY', mood: 'happy' };
-  }
-  const mathMatch = s.match(/(\d+(?:\.\d+)?)\s*([+\-*/x])\s*(\d+(?:\.\d+)?)/);
-  if (mathMatch) {
-    const a = parseFloat(mathMatch[1]);
-    const op = mathMatch[2];
-    const b = parseFloat(mathMatch[3]);
-    let res = 0;
-    if (op === '+') res = a + b;
-    else if (op === '-') res = a - b;
-    else if (op === '*' || op === 'x') res = a * b;
-    else if (op === '/') res = b !== 0 ? +(a / b).toFixed(2) : 'ERR';
-    return { action: 'mood', label: `${a}${op}${b}=${res}`, mood: 'happy' };
-  }
-  if (s.includes('chéo') && s.includes('trái') && (s.includes('lên') || s.includes('tiến'))) {
-    return { vy: 0.85, vx: -0.85, w: 0, durMs, label: 'DIAG FL', mood: 'happy' };
-  }
-  if (s.includes('chéo') && s.includes('phải') && (s.includes('lên') || s.includes('tiến'))) {
-    return { vy: 0.85, vx: 0.85, w: 0, durMs, label: 'DIAG FR', mood: 'happy' };
-  }
-  if (s.includes('trượt') && s.includes('phải')) {
-    return { vy: 0, vx: 1, w: 0, durMs, label: 'STRAFE RIGHT', mood: 'happy' };
-  }
-  if (s.includes('trượt') && s.includes('trái')) {
-    return { vy: 0, vx: -1, w: 0, durMs, label: 'STRAFE LEFT', mood: 'happy' };
-  }
-  if (s.includes('xoay')) {
-    const dir = s.includes('trái') ? -1 : 1;
-    return { vy: 0, vx: 0, w: dir, durMs, label: 'SPIN 360', mood: 'happy' };
-  }
-  if (s.includes('tiến') || s.includes('lên') || s.includes('tới')) {
-    return { vy: 1, vx: 0, w: 0, durMs, label: 'FORWARD', mood: 'happy' };
-  }
-  if (s.includes('lùi') || s.includes('xuống')) {
-    return { vy: -1, vx: 0, w: 0, durMs, label: 'REVERSE', mood: 'idle' };
-  }
-  return { action: 'mood', label: raw.slice(0, 16).toUpperCase(), mood: 'idle' };
+  if (has('xoay', 'quay', 'rẽ')) return move(0, 0, side || 1, side < 0 ? 'XOAY TRÁI' : 'XOAY PHẢI');
+  if (has('trượt', 'sang') && side) return move(0, side, 0, side < 0 ? 'TRƯỢT TRÁI' : 'TRƯỢT PHẢI');
+  if (back) return move(-1, 0, 0, 'LÙI', 'idle');
+  if (has('tiến', 'lên', 'tới', 'thẳng')) return move(1, 0, 0, 'TIẾN');
+  return { action: 'mood', label: 'CHƯA HIỂU LỆNH', mood: 'idle' };
 }
 
 async function runAICommand(text) {
@@ -743,15 +969,16 @@ async function runAICommand(text) {
     badgeModeEl.textContent = 'CHẾ ĐỘ: XIAOZHI AI ĐANG XỬ LÝ...';
     try {
       const prompt =
-        `Return ONLY compact JSON for a 4WD Mecanum robot: {"vy":number(-1..1),"vx":number(-1..1),"w":number(-1..1),"durMs":number(500..5000),"label":string(max 14 chars),"mood":"happy"|"idle"|"alert"}. User command: "${clean}"`;
+        `Return ONLY compact JSON for a 4WD Mecanum robot: {"vy":number(-1..1),"vx":number(-1..1),"w":number(-1..1),"durMs":number(500..5000),"label":string(Vietnamese uppercase, max 14 chars),"mood":"happy"|"idle"|"alert"}. User command: "${clean}"`;
       const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
         }
       );
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
@@ -761,8 +988,11 @@ async function runAICommand(text) {
         return;
       }
     } catch {
-      // Fallback gracefully to offline parser
+      // fall through to the offline parser below
     }
+    applyParsedAICommand(parseLocalCommand(clean));
+    badgeModeEl.textContent = 'GEMINI LỖI: DÙNG LỆNH MẪU';
+    return;
   }
   applyParsedAICommand(parseLocalCommand(clean));
 }
@@ -774,7 +1004,7 @@ function applyParsedAICommand(cmd) {
   }
   state.lastActivityAt = performance.now();
   state.oledMood = cmd.mood || 'happy';
-  state.oledText = cmd.label || 'AI ACTIVE';
+  state.oledText = String(cmd.label || 'AI ĐANG CHẠY');
   state.ledMode = state.oledMood === 'alert' ? 'alert' : state.oledMood === 'sleep' ? 'sleep' : 'active';
   if (robot) {
     robot.updateOLED(state.oledMood, state.oledText, false, performance.now() * 0.001);
@@ -791,7 +1021,7 @@ function applyParsedAICommand(cmd) {
     vy: Math.max(-1, Math.min(1, Number(cmd.vy) || 0)),
     vx: Math.max(-1, Math.min(1, Number(cmd.vx) || 0)),
     w: Math.max(-1, Math.min(1, Number(cmd.w) || 0)),
-    until: performance.now() + (Number(cmd.durMs) || 2000),
+    until: performance.now() + Math.min(8000, Math.max(300, Number(cmd.durMs) || 2000)),
     label: state.oledText,
   };
   badgeModeEl.textContent = `AI LỆNH: ${state.oledText}`;
@@ -835,10 +1065,14 @@ function readGamepad() {
 }
 
 // ---------- Resize & Animation Loop ----------
+// Tablets have very dense screens; 1.5x keeps bloom + shadows smooth there
+const MAX_DPR = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+const projVec = new THREE.Vector3();
+
 function resizeRenderer() {
   const w = Math.max(1, canvasWrap.clientWidth || 800);
   const h = Math.max(1, canvasWrap.clientHeight || 460);
-  const dpr = state.qualityMode === 'eco' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = state.qualityMode === 'eco' ? 1 : Math.min(window.devicePixelRatio || 1, MAX_DPR);
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
@@ -861,8 +1095,9 @@ function projectDimLabels() {
   if (!robot || !chkDims.checked) return;
   const w = canvasWrap.clientWidth;
   const h = canvasWrap.clientHeight;
-  const worldVec = new THREE.Vector3();
+  const worldVec = projVec;
 
+  const placed = [];
   for (let i = 0; i < dimAnchors.length; i++) {
     worldVec.copy(dimAnchors[i]).applyMatrix4(robot.root.matrixWorld);
     worldVec.project(camera);
@@ -872,8 +1107,18 @@ function projectDimLabels() {
       continue;
     }
     const sx = (worldVec.x * 0.5 + 0.5) * w;
-    const sy = (-worldVec.y * 0.5 + 0.5) * h;
+    let sy = (-worldVec.y * 0.5 + 0.5) * h;
     tag.style.display = 'block';
+    // Stack labels upward instead of letting them cover each other
+    const halfTag = tag.offsetWidth / 2;
+    for (let n = 0; n < placed.length; n++) {
+      const q = placed[n];
+      if (Math.abs(q.x - sx) < q.half + halfTag && Math.abs(q.y - sy) < 24) {
+        sy = q.y - 24;
+        n = -1;
+      }
+    }
+    placed.push({ x: sx, y: sy, half: halfTag });
     tag.style.left = `${sx}px`;
     tag.style.top = `${sy}px`;
   }
@@ -885,7 +1130,7 @@ let fpsWindowStart = performance.now();
 
 function animate(now) {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const dt = Math.min(0.2, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
 
   fpsFrames++;
@@ -895,7 +1140,7 @@ function animate(now) {
     fpsWindowStart = now;
   }
 
-  // 1. Resolve input priority: Xbox > Touch/Keyboard > AI Task
+  // 1. Resolve input priority: Xbox > Touch/Keyboard > AI Task (robot frame: vx > 0 = robot's right)
   let vy = 0;
   let vx = 0;
   let w = 0;
@@ -909,7 +1154,7 @@ function animate(now) {
     w = gp.w;
     state.aiTask = null;
     usingXbox = true;
-    modeLabel = 'CHẾ ĐỘ: XBOX PRIORITY 1';
+    modeLabel = 'CHẾ ĐỘ: XBOX (ƯU TIÊN 1)';
   } else {
     if (state.keys.has('w') || state.keys.has('arrowup')) vy += 1;
     if (state.keys.has('s') || state.keys.has('arrowdown')) vy -= 1;
@@ -918,11 +1163,12 @@ function animate(now) {
     if (state.keys.has('q')) w -= 1;
     if (state.keys.has('e')) w += 1;
 
-    if (state.touchMove.vy || state.touchMove.vx || state.touchMove.w) {
-      vy = state.touchMove.vy;
-      vx = state.touchMove.vx;
-      w = state.touchMove.w;
+    if (state.joystick.vx || state.joystick.vy) {
+      vx = state.joystick.vx;
+      vy = state.joystick.vy;
     }
+    for (const dir of state.rotPointers.values()) w += dir;
+    w = Math.max(-1, Math.min(1, w));
 
     if (vy !== 0 || vx !== 0 || w !== 0) {
       modeLabel = 'CHẾ ĐỘ: ĐIỀU KHIỂN TRỰC TIẾP';
@@ -938,6 +1184,15 @@ function animate(now) {
       }
     }
   }
+  // Emergency stop holds until the driver lets go of everything (or a new AI command is given)
+  if (state.estopLatched) {
+    if (state.aiTask || (vy === 0 && vx === 0 && w === 0)) {
+      state.estopLatched = false;
+    } else {
+      vy = vx = w = 0;
+      modeLabel = null;
+    }
+  }
   if (modeLabel) badgeModeEl.textContent = modeLabel;
 
   const isMoving = vy !== 0 || vx !== 0 || w !== 0;
@@ -945,7 +1200,7 @@ function animate(now) {
     state.lastActivityAt = now;
     if (state.oledMood === 'sleep' || state.oledMood === 'alert') {
       state.oledMood = 'happy';
-      state.oledText = 'XIAOZHI READY';
+      state.oledText = 'XIAOZHI SẴN SÀNG';
       robot?.updateOLED(state.oledMood, state.oledText, false, now * 0.001);
     }
   }
@@ -965,14 +1220,18 @@ function animate(now) {
     const moveSpeed = state.wheelDia === 80 ? 210 : 165; // mm/s
     const rotSpeed = 1.85; // rad/s
 
-    const worldVx = vx * Math.cos(state.yaw) + vy * Math.sin(state.yaw);
-    const worldVz = -vx * Math.sin(state.yaw) + vy * Math.cos(state.yaw);
+    // Wheels saturate at 100% PWM, so combined moves slow down by the same factor
+    const sat = 1 / Math.max(1, Math.abs(vx) + Math.abs(vy) + Math.abs(w));
+    // Front is +Z with Y up, therefore the robot's own right-hand side is -X
+    const worldVx = (-vx * Math.cos(state.yaw) + vy * Math.sin(state.yaw)) * sat;
+    const worldVz = (vx * Math.sin(state.yaw) + vy * Math.cos(state.yaw)) * sat;
 
-    const dx = worldVx * moveSpeed * dt;
-    const dz = worldVz * moveSpeed * dt;
-    state.x = Math.max(-1050, Math.min(1050, state.x + dx));
-    state.z = Math.max(-1050, Math.min(1050, state.z + dz));
-    state.yaw += w * rotSpeed * dt;
+    const clampArena = (v) => Math.max(-1050, Math.min(1050, v));
+    const dx = clampArena(state.x + worldVx * moveSpeed * dt) - state.x;
+    const dz = clampArena(state.z + worldVz * moveSpeed * dt) - state.z;
+    state.x += dx;
+    state.z += dz;
+    state.yaw -= w * sat * rotSpeed * dt; // w > 0 = clockwise seen from above
 
     robot.root.position.set(state.x, 0, state.z);
     robot.root.rotation.y = state.yaw;
@@ -983,16 +1242,14 @@ function animate(now) {
     }
 
     const wheelAngSpeed = (moveSpeed / (state.wheelDia / 2)) * dt;
-    robot.wheels.fl.rotation.x += fl * wheelAngSpeed;
-    robot.wheels.fr.rotation.x += fr * wheelAngSpeed;
-    robot.wheels.rl.rotation.x += rl * wheelAngSpeed;
-    robot.wheels.rr.rotation.x += rr * wheelAngSpeed;
+    // Layout names wheels as seen facing the robot; its own left side is the +X mesh
+    robot.wheels.fr.rotation.x += fl * wheelAngSpeed;
+    robot.wheels.fl.rotation.x += fr * wheelAngSpeed;
+    robot.wheels.rr.rotation.x += rl * wheelAngSpeed;
+    robot.wheels.rl.rotation.x += rr * wheelAngSpeed;
 
     if (chkFollow.checked && (dx !== 0 || dz !== 0)) {
-      camera.position.x += dx;
-      camera.position.z += dz;
-      controls.target.x += dx;
-      controls.target.z += dz;
+      shiftCamera(dx, dz);
     }
 
     // Trail update every 12mm
@@ -1049,6 +1306,7 @@ function animate(now) {
     }
   }
 
+  stepCamera(now);
   controls.update();
   if (state.qualityMode === 'high' && bloomAvailable && composer) {
     try {
@@ -1068,6 +1326,12 @@ function animate(now) {
 // ---------- Init ----------
 renderPartChips();
 rebuildRobot();
-selectPart('s3');
+selectPart(state.selectedPart);
 resizeRenderer();
+setCameraPreset('iso');
+stepCamera(Infinity);
 requestAnimationFrame(animate);
+
+if (import.meta.env.PROD && location.protocol === 'https:' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

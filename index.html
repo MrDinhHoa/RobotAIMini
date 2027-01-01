@@ -2,8 +2,12 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mô phỏng 3D WebGL Robot AI Mecanum (Kích thước thật mm)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robot AI Mecanum 3D Studio</title>
+  <meta name="description" content="Mô hình 3D tỉ lệ 1:1 của robot AI bánh Mecanum: xem kích thước, soi linh kiện bên trong vỏ và lái thử." />
+  <meta name="theme-color" content="#080d18" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='8' width='56' height='48' rx='12' fill='%231b1e24' stroke='%23ff5a1f' stroke-width='5'/%3E%3Crect x='14' y='20' width='36' height='22' rx='5' fill='%23020617'/%3E%3Ccircle cx='24' cy='31' r='4' fill='%2338bdf8'/%3E%3Ccircle cx='40' cy='31' r='4' fill='%2338bdf8'/%3E%3Crect x='18' y='48' width='28' height='4' rx='2' fill='%2300e5ff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -11,8 +15,8 @@
   <div id="app">
     <header class="topbar">
       <div class="title-wrap">
-        <h1>Robot AI Mecanum 3D Studio <span class="tag">WebGL PBR • Tỉ lệ 1:1 mm</span></h1>
-        <p class="subtitle">Kéo để xoay 360° • Chụm/cuộn để Zoom • Bấm trực tiếp vào linh kiện trên xe để xem kích thước &amp; chân nối</p>
+        <h1>Robot AI Mecanum 3D Studio <span class="tag">Tỉ lệ 1:1 mm</span></h1>
+        <p class="subtitle">Kéo để xoay, chụm hoặc cuộn để phóng to, bấm vào linh kiện để xem kích thước và cách lắp</p>
       </div>
       <div class="status-pills">
         <span id="badge-mode" class="pill">CHẾ ĐỘ: SẴN SÀNG</span>
@@ -25,46 +29,42 @@
       <section class="viewport-card">
         <div class="toolbar">
           <div class="btn-group">
-            <button data-cam="iso" class="btn active">3D Studio</button>
-            <button data-cam="top" class="btn">Từ trên (Chữ X)</button>
+            <button data-cam="iso" class="btn active">Góc 3D</button>
+            <button data-cam="top" class="btn">Từ trên</button>
             <button data-cam="side" class="btn">Nhìn ngang</button>
             <button data-cam="front" class="btn">Nhìn trước</button>
+            <button data-cam="drive" class="btn">Sau xe (lái)</button>
+            <button id="btn-focus-part" class="btn primary">Cận linh kiện</button>
           </div>
           <div class="btn-group">
             <label class="toggle"><input id="chk-dims" type="checkbox" checked /> Kích thước mm</label>
             <label class="toggle"><input id="chk-wires" type="checkbox" checked /> Dây nối 3D</label>
             <label class="toggle"><input id="chk-follow" type="checkbox" checked /> Bám theo xe</label>
             <button id="btn-reset" class="btn">Về (0,0)</button>
+            <button id="btn-full" class="btn">Toàn màn hình</button>
           </div>
         </div>
 
         <div id="canvas-wrap" class="canvas-wrap">
           <canvas id="gl-canvas"></canvas>
           <div id="dim-labels" class="dim-labels"></div>
-          <div id="hud-dims" class="hud-dims">Khung: 220×150mm | Phủ bánh: 220×218mm | Cao: 138mm | Lưới sàn: 1 ô = 100mm</div>
+          <div id="hud-dims" class="hud-dims"></div>
 
-          <!-- Touch D-Pad (Left) -->
           <div class="touch-pad left-pad">
             <div class="pad-title">Di chuyển (W/A/S/D)</div>
-            <div class="dpad">
-              <button data-move="1,-1,0">↖</button>
-              <button data-move="1,0,0">▲</button>
-              <button data-move="1,1,0">↗</button>
-              <button data-move="0,-1,0">◀</button>
-              <button id="btn-estop" class="estop">STOP</button>
-              <button data-move="0,1,0">▶</button>
-              <button data-move="-1,-1,0">↙</button>
-              <button data-move="-1,0,0">▼</button>
-              <button data-move="-1,1,0">↘</button>
+            <div id="touch-joystick" role="application" aria-label="Cần điều khiển di chuyển">
+              <span class="joy-mark up">▲</span><span class="joy-mark down">▼</span>
+              <span class="joy-mark left">◀</span><span class="joy-mark right">▶</span>
+              <div id="joystick-knob"></div>
             </div>
           </div>
 
-          <!-- Touch Rotation (Right) -->
           <div class="touch-pad right-pad">
+            <button id="btn-estop" class="estop">DỪNG KHẨN CẤP</button>
             <div class="pad-title">Xoay thân (Q/E)</div>
-            <div class="rot-btns">
-              <button data-move="0,0,-1">↺ Trái</button>
-              <button data-move="0,0,1">Phải ↻</button>
+            <div id="touch-rotate" class="rot-btns">
+              <button data-rot="-1">↺ Trái</button>
+              <button data-rot="1">Phải ↻</button>
             </div>
           </div>
         </div>
@@ -72,19 +72,35 @@
         <!-- Mechanical Config Bar -->
         <div class="sliders-bar">
           <label class="slider-box">
-            <div class="slider-head"><span>Tách tầng (Exploded View)</span><strong id="val-explode">0 mm</strong></div>
+            <div class="slider-head"><span>Chế độ soi vỏ</span></div>
+            <select id="sel-shell-mode">
+              <option value="solid">Vỏ kín</option>
+              <option value="xray">X-Ray</option>
+              <option value="cutaway">Tách lớp</option>
+              <option value="skeleton">Khung trần</option>
+            </select>
+          </label>
+          <label class="slider-box">
+            <div class="slider-head"><span>Tách tầng</span><strong id="val-explode">0 mm</strong></div>
             <input id="sl-explode" type="range" min="0" max="95" value="0" />
           </label>
           <label class="slider-box">
             <div class="slider-head"><span>Loại bánh Mecanum</span><strong id="val-wheel">60 mm</strong></div>
             <select id="sel-wheel">
-              <option value="60">Ø60×30mm (Motor TT vàng)</option>
-              <option value="80">Ø80×38mm (Motor JGA25-370)</option>
+              <option value="60">Ø60 (motor TT)</option>
+              <option value="80">Ø80 (JGA25-370)</option>
             </select>
           </label>
           <label class="slider-box">
             <div class="slider-head"><span>Chiều dài khung</span><strong id="val-len">220 mm</strong></div>
             <input id="sl-len" type="range" min="180" max="280" step="10" value="220" />
+          </label>
+          <label class="slider-box">
+            <div class="slider-head"><span>Chất lượng hình</span></div>
+            <select id="sel-quality">
+              <option value="high">Cao</option>
+              <option value="eco">Tiết kiệm</option>
+            </select>
           </label>
         </div>
 
@@ -102,7 +118,7 @@
         <div class="panel">
           <div class="panel-head">
             <h2>Chi tiết linh kiện (mm)</h2>
-            <span class="hint">Click trên 3D hoặc chọn bên dưới</span>
+            <span class="hint">Bấm trên 3D hoặc chọn bên dưới</span>
           </div>
           <div id="part-chips" class="chips"></div>
           <div id="part-detail" class="detail-box"></div>
@@ -113,7 +129,7 @@
             <h2>Điều khiển AI / Giọng nói</h2>
             <span class="hint">Xiaozhi / Gemini</span>
           </div>
-          <input id="gemini-key" type="password" class="input" placeholder="Gemini API Key (tùy chọn — bỏ trống chạy mẫu)" />
+          <input id="gemini-key" type="password" class="input" placeholder="Khóa API Gemini (không bắt buộc, không lưu lại)" />
           <div class="cmd-row">
             <input id="cmd-input" type="text" class="input" placeholder="Vd: Trượt sang phải 2 giây" />
             <button id="btn-send" class="btn primary">Chạy</button>
@@ -122,9 +138,16 @@
             <button class="chip-btn" data-cmd="Trượt sang phải 2 giây">Trượt phải 2s</button>
             <button class="chip-btn" data-cmd="Đi chéo lên trái 2 giây">Chéo lên trái</button>
             <button class="chip-btn" data-cmd="Xoay tròn tại chỗ">Xoay tròn</button>
-            <button class="chip-btn" data-cmd="math 15+27">15 + 27 = ?</button>
-            <button class="chip-btn" data-cmd="happy">Biểu cảm Vui</button>
+            <button class="chip-btn" data-cmd="Tính 15+27">15 + 27 = ?</button>
+            <button class="chip-btn" data-cmd="Vui lên nào">Biểu cảm Vui</button>
           </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Kiểm tra khe hở lắp ráp</h2>
+          </div>
+          <div id="specs-layout" class="specs-layout"></div>
         </div>
 
         <div class="panel">
@@ -132,6 +155,7 @@
             <h2>Thông số cơ khí tổng thể</h2>
           </div>
           <div id="specs-list" class="specs-list"></div>
+          <a class="btn web-only" href="./robot_mecanum_3d_studio.html" download>Tải bản chạy không cần mạng (1 file HTML)</a>
         </div>
       </aside>
     </main>
