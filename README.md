@@ -8,6 +8,15 @@ Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: tách rời từng
 - **Nối dây:** [sơ đồ nguyên lý](docs/so_do_nguyen_ly.svg) và [danh sách 62 sợi dây](docs/danh_sach_day.md)
 - **Bản lớn Ø60 / Ø80:** [THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md](THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md)
 
+## Dùng trên điện thoại và máy tính bảng
+
+Mở địa chỉ web ở trên bằng Chrome (Android) hoặc Safari (iPhone, iPad). Để dùng như ứng dụng, toàn màn hình và chạy được khi mất mạng:
+
+- **Android:** bấm **Cài ứng dụng** trong trang, hoặc menu ⋮ của Chrome → **Thêm vào màn hình chính**.
+- **iPhone, iPad:** nút Chia sẻ → **Thêm vào MH chính**.
+
+Trên điện thoại, năm chế độ xem nằm ở thanh dưới cùng (cầm ngang thì ở cạnh trái). Nút danh sách ở góc mở bảng thông tin. Máy yếu thì chọn **Chất lượng hình: Tiết kiệm** trong bảng đó.
+
 ## Điều khiển
 
 | Thao tác | Bàn phím | Cảm ứng | Tay cầm Xbox |

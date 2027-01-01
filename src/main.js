@@ -9,6 +9,7 @@ import { PARTS_INFO, buildRobotModel } from './robotBuilder.js';
 import { buildCompactRobot, COMPACT_PARTS_INFO } from './compactBuilder.js';
 import { computeMecanumWheelSpeeds } from './robotSpecs.js';
 import { createViews } from './views.js';
+import { setupPhone } from './phone.js';
 import { stackLabel } from './labelStack.js';
 import { setShellMode } from './shellBuilder.js';
 
@@ -334,6 +335,7 @@ const views = createViews({
   changed: () => updateDebugSnapshot(),
   highlight: () => applyPartHighlight(),
   onPart: (id) => selectPart(id),
+  openPanel: () => phone.openPanel(true),
   /** Camera flight given in the robot's own frame. */
   flyLocal(target, dir, dist, ms) {
     activePreset = null;
@@ -756,6 +758,14 @@ function focusSelectedPart() {
   canvasWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 btnFocus.addEventListener('click', focusSelectedPart);
+
+const phone = setupPhone({
+  onPanel: () => views.reframe(),
+  onTurn() {
+    views.set(state.view);
+    if (state.view === 'robot') setCameraPreset(activePreset ?? 'iso');
+  },
+});
 
 btnFull.addEventListener('click', () => {
   if (document.fullscreenElement) document.exitFullscreen();

@@ -616,3 +616,89 @@ body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { height: min(clamp(
 #btn-gnd { align-self: flex-start; }
 #btn-gnd[aria-pressed='true'] { background: #1e293b; border-color: #1e293b; color: #fff; }
 #part-card td:nth-child(4) { white-space: nowrap; }
+
+/* ---------- Tablets held upright: picture and list share the screen in the study views ---------- */
+@media (min-width: 641px) and (max-width: 1023px) and (min-height: 800px) {
+  body:not([data-view='robot']) #app { height: 100vh; height: 100dvh; }
+  body:not([data-view='robot']) .workspace { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) 30%; }
+  body:not([data-view='robot']) .viewport-card { min-height: 0; }
+  body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { flex: 1; height: auto; min-height: 0; }
+  body:not([data-view='robot']) .sidebar { overflow-y: auto; }
+  body:not([data-view='robot']) :is(#step-list, #wire-list) { max-height: none; }
+}
+
+/* ---------- Phones: body.phone is set by phone.js ---------- */
+.app-tools, .view-tabs svg, .short { display: none; }
+#install-card:not(.show), body:not([data-view='robot']) #install-card { display: none; }
+#install-card { border-color: #fdba74; line-height: 1.5; }
+.app-tools svg, .view-tabs svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.phone { touch-action: manipulation; }
+.phone .long, .phone .tag, .phone .subtitle, .phone .hud-dims, .phone #badge-xbox.muted, .phone .view-tabs .tool { display: none; }
+.phone .short { display: inline; }
+.phone #app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: 'head' auto 'tools' auto 'pic' minmax(0, 1fr) 'panel' auto 'tabs' auto / minmax(0, 1fr);
+  gap: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--card);
+}
+.phone .workspace, .phone .viewport-card { display: contents; }
+
+.phone .topbar { grid-area: head; flex-wrap: nowrap; min-height: 50px; padding: 3px 4px 3px 12px; background: var(--bg); }
+.phone .topbar h1 { font-size: 15px; white-space: nowrap; }
+.phone .status-pills { flex: 1; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
+.phone .pill { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; font-size: 10.5px; }
+.phone .app-tools { display: flex; flex: none; }
+.app-tools button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; color: var(--text); cursor: pointer; }
+.app-tools button[aria-pressed='true'] { background: var(--dark); color: #fff; }
+.app-tools svg { width: 22px; height: 22px; }
+
+.phone .toolbar { grid-area: tools; }
+.phone .toolbar, .phone .toolbar .btn-group { flex-wrap: nowrap; justify-content: flex-start; }
+.phone .toolbar { gap: 6px; padding: 6px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.phone .toolbar::-webkit-scrollbar { display: none; }
+.phone .toolbar > *, .phone .toolbar .btn-group > * { flex: none; }
+.phone .toggle { padding: 0 5px; }
+
+body.phone .canvas-wrap:not(:fullscreen) { grid-area: pic; height: auto; min-height: 0; border-width: 1px 0; border-radius: 0; }
+
+.phone .view-tabs { grid-area: tabs; flex-wrap: nowrap; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-radius: 0; }
+.phone .view-tabs button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 50px; padding: 4px 0; border-color: transparent; font-size: 11.5px; }
+.phone .view-tabs svg { display: block; width: 22px; height: 22px; }
+
+.phone .sidebar { grid-area: panel; display: none; gap: 0; height: 46vh; overflow-y: auto; overscroll-behavior: contain; border-top: 2px solid var(--dark); }
+.phone.panel-open .sidebar { display: flex; }
+.phone .sidebar > * { flex: none; }
+.phone .panel { padding: 12px; border-width: 0 0 1px; border-radius: 0; font-size: 13.5px; }
+.phone #install-card { margin: 10px; border-width: 1px; border-radius: 10px; }
+.phone .sliders-bar, .phone .wheel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px 0; }
+.phone :is(#step-list, #wire-list) { max-height: none; }
+.phone #part-detail { order: 1; }
+.phone #part-chips { order: 2; }
+.phone .input { font-size: 16px; } /* smaller text makes iPhones zoom the page */
+.phone #layer-bar { gap: 2px 14px; padding: 6px 10px; }
+.phone #layer-bar input { width: 130px; }
+
+/* With the panel open there is only room for the picture and the stop button */
+.phone.panel-open :is(.left-pad, .rot-btns, .right-pad .pad-title, #layer-bar), .phone.panel-open .dim-labels:has(.dim-tag:nth-child(5)) { display: none; }
+.phone .dim-tag { padding: 1px 5px; font-size: 10px; }
+
+@media (orientation: landscape) {
+  .phone #app { grid-template: 'tabs tools panel' auto 'tabs pic panel' minmax(0, 1fr) 'head pic panel' auto / 96px minmax(0, 1fr) auto; }
+  .phone .topbar { justify-content: center; min-height: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--dark); }
+  .phone :is(.title-wrap, .status-pills) { display: none; }
+  .phone .app-tools button { color: #f3f4f6; }
+  .phone .app-tools button[aria-pressed='true'] { background: #fff; color: var(--dark); }
+  .phone .view-tabs { flex-direction: column; padding: 4px; }
+  .phone .view-tabs button { min-height: 0; gap: 1px; }
+  .phone .toolbar { padding: 3px 8px; }
+  .phone .sidebar { width: 44vw; height: auto; border-top: 0; border-left: 2px solid var(--dark); }
+  .phone #step-card { width: min(250px, 42%); padding: 9px 11px; }
+  .phone #step-card h2 { margin: 3px 0; font-size: 16px; }
+  .phone #step-card p { font-size: 12px; line-height: 1.4; }
+  .phone .callout span { display: none; }
+  .phone .touch-pad.right-pad { flex-direction: column; }
+}

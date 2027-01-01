@@ -27,6 +27,16 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+/** Brings a row into view, whether the list itself or the whole side panel scrolls. */
+function reveal(list, row) {
+  if (list.scrollHeight > list.clientHeight + 1) {
+    list.scrollTop = row.offsetTop - list.clientHeight / 2;
+    return;
+  }
+  const side = list.closest('.sidebar');
+  if (side.scrollHeight > side.clientHeight + 1) side.scrollTop += row.getBoundingClientRect().top - side.getBoundingClientRect().top - side.clientHeight / 2;
+}
+
 /**
  * ctx: { camera, wrap, state, getRobot, flyLocal(target, dir, dist, ms), refreshTags(), onPart(partId),
  *        enter(view) } — see main.js
@@ -319,6 +329,7 @@ export function createViews(ctx) {
     layout();
     if (!key) return flyExplode();
     ctx.onPart(partId ?? MODULES[key][2]);
+    ctx.openPanel();
     const box = new THREE.Box3();
     for (const o of objects) {
       if (o.key !== key) continue;
@@ -363,8 +374,7 @@ export function createViews(ctx) {
     $('btn-prev').disabled = step === 0;
     $('btn-next').disabled = step === STEPS.length - 1;
     $('btn-play').textContent = autoplay ? 'Tạm dừng' : 'Tự chạy';
-    const row = rows[step];
-    if (listEl.scrollHeight > listEl.clientHeight) listEl.scrollTop = row.offsetTop - listEl.clientHeight / 2;
+    reveal(listEl, rows[step]);
     const [dir, dist, y] = s.look;
     const [, , focusAt] = s.focus ? [0, 0, objects.find((o) => o.key === s.focus[0])?.center] : [];
     ctx.flyLocal(focusAt ? focusAt.toArray() : [0, y, 0], dir, dist * Math.max(1, 1.15 / camera.aspect), 900);
@@ -519,8 +529,8 @@ export function createViews(ctx) {
     }
     if (net) {
       wireInfo.textContent = `${NETS[net][0]}: ${chosen.size} sợi dây`;
-      const row = wireRows[(wire ?? [...chosen][0]) - 1];
-      wireList.scrollTop = row.offsetTop - wireList.clientHeight / 2;
+      if (wire && net !== 'GND') reveal(wireList, wireRows[wire - 1]);
+      else wireList.scrollTop = wireRows[[...chosen][0] - 1].offsetTop - wireList.clientHeight / 2;
     } else if (part) {
       wireInfo.textContent = `${MODULES[part][0]}: ${chosen.size} sợi dây`;
       wireList.scrollTop = 0;
@@ -544,6 +554,7 @@ export function createViews(ctx) {
   sheetWrap.insertAdjacentHTML('afterbegin', buildSchematicSVG());
   const sheet = sheetWrap.querySelector('svg');
   let box = { x: 0, y: 0, w: SHEET.w };
+  let filled = true;
   let fitted = true; // until the reader zooms or pans
   const scale = () => box.w / Math.max(1, sheetWrap.clientWidth);
   function setBox(next) {
@@ -556,13 +567,17 @@ export function createViews(ctx) {
     box = next;
     sheet.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${hView}`);
   }
-  function fitSheet() {
+  /** Whole sheet; on a phone the first look fills the picture instead, so that names are readable. */
+  function fitSheet(fill = false) {
     const W = sheetWrap.clientWidth;
     const H = sheetWrap.clientHeight;
     if (!W) return;
-    const w = Math.max(SHEET.w, (SHEET.h * W) / H);
-    setBox({ x: (SHEET.w - w) / 2, y: (SHEET.h - (w * H) / W) / 2, w });
+    const sizes = [SHEET.w, (SHEET.h * W) / H];
+    const small = fill && document.body.classList.contains('phone');
+    const w = small ? Math.min(...sizes) : Math.max(...sizes);
+    setBox({ x: small ? 0 : (SHEET.w - w) / 2, y: small ? 0 : (SHEET.h - (w * H) / W) / 2, w });
     fitted = true;
+    filled = fill;
   }
   function zoom(f, cx = sheetWrap.clientWidth / 2, cy = sheetWrap.clientHeight / 2) {
     fitted = false;
@@ -607,6 +622,8 @@ export function createViews(ctx) {
     const g = e.target.closest('.net');
     const partId = e.target.closest('[data-part]')?.dataset.part;
     const key = Object.keys(NET_PARTS).find((m) => NET_PARTS[m].includes(partId));
+    fitted = false; // opening the panel must not change the zoom
+    if (partId && !g) ctx.openPanel();
     if (!g) select(null, null, key === sel.part && (sel.one ?? partId) === partId ? null : key, key === 'motor' ? partId : null);
     else if (g.dataset.net === sel.net && (!g.dataset.wire || Number(g.dataset.wire) === sel.wire)) select(null);
     else select(g.dataset.net, g.dataset.wire ? Number(g.dataset.wire) : null);
@@ -617,7 +634,7 @@ export function createViews(ctx) {
   }, { passive: false });
   $('sheet-in').addEventListener('click', () => zoom(0.7));
   $('sheet-out').addEventListener('click', () => zoom(1.43));
-  $('sheet-fit').addEventListener('click', fitSheet);
+  $('sheet-fit').addEventListener('click', () => fitSheet());
   $('sheet-save').addEventListener('click', () => {
     const a = el('a');
     a.href = URL.createObjectURL(new Blob([buildSchematicSVG()], { type: 'image/svg+xml' }));
@@ -625,7 +642,7 @@ export function createViews(ctx) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
-  new ResizeObserver(() => (fitted ? fitSheet() : setBox({ ...box }))).observe(sheetWrap);
+  new ResizeObserver(() => (fitted ? fitSheet(filled) : setBox({ ...box }))).observe(sheetWrap);
 
   // ---------- Switching ----------
   function set(name) {
@@ -647,7 +664,7 @@ export function createViews(ctx) {
       split = 0;
       frameWiring(900, [-0.62, 0.72, 0.85]);
     }
-    else if (view === 'schematic') fitSheet();
+    else if (view === 'schematic') fitSheet(true);
     layout();
     paintWires();
     select(sel.net, sel.wire, sel.part, sel.one);
@@ -726,6 +743,7 @@ export function createViews(ctx) {
       }
       return view !== 'robot';
     },
+    reframe: () => { if (view === 'wiring') frameWiring(400, null); },
     onGround: () => view !== 'wiring' || !hiddenLayers.has('base'),
     /** Extra height of the model in this view, for the camera presets. */
     extraHeight: () => (view === 'wiring' ? MAX_LIFT * ease(splitGoal) : 0),

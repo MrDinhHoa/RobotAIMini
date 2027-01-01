@@ -684,6 +684,29 @@ def t2_f7_01(session: E2ESession, cfg: RunConfig) -> None:
         assert ov["sw"] <= ov["iw"], f"Horizontal overflow on 390x844: {ov}"
         cbox = get_bbox(p, "#gl-canvas")
         assert cbox["width"] >= 280 and cbox["height"] >= 200
+        # App layout: the picture reaches from the tools to the tabs in every view, upright and sideways
+        for size in ({"width": 390, "height": 844}, {"width": 800, "height": 340}):
+            p.set_viewport_size(size)
+            p.wait_for_timeout(400)
+            for view in ("explode", "build", "wiring", "schematic", "robot"):
+                p.click(f'button[data-view="{view}"]')
+                p.wait_for_timeout(200)
+                wrap = get_bbox(p, "#canvas-wrap")
+                tabs = get_bbox(p, ".view-tabs")
+                bottom = tabs["y"] if size["width"] < size["height"] else size["height"]
+                assert abs(wrap["y"] + wrap["height"] - bottom) <= 1, f"{size} {view}: {wrap} {tabs}"
+                assert wrap["height"] >= size["height"] * 0.75, f"{size} {view}: {wrap}"
+                p.click("#btn-panel")
+                side = get_bbox(p, ".sidebar")
+                small = get_bbox(p, "#canvas-wrap")
+                assert side["height"] > 150 and side["width"] > 300
+                assert small["width"] * small["height"] < wrap["width"] * wrap["height"] * 0.7, "Panel covers the picture"
+                p.click("#btn-panel")
+        p.click('button[data-view="schematic"]')
+        p.locator('#schematic [data-part="bms"] rect.body').click(position={"x": 12, "y": 12})
+        assert p.locator("#part-card").is_visible(), "Panel did not open for the chosen part"
+        ov = p.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
+        assert ov["sw"] <= ov["iw"], ov
         tp.assert_clean_runtime()
     finally:
         session.close_page(tp)
@@ -930,7 +953,7 @@ TIER2_TESTS: list[TestCase] = [
     TestCase("T2-F6-05", 2, "F6", "Canvas tap selects part & orbit remains intact", t2_f6_05),
     TestCase("T2-F6-06", 2, "F6", "Focus battery -> audio -> reset iso preset", t2_f6_06),
     # F7 (5)
-    TestCase("T2-F7-01", 2, "F7", "Narrow 390x844 mobile viewport no overflow", t2_f7_01),
+    TestCase("T2-F7-01", 2, "F7", "Phone upright and sideways: full-height picture, panel, no overflow", t2_f7_01),
     TestCase("T2-F7-02", 2, "F7", "Joystick drag outside radius clamps <= 1.0", t2_f7_02),
     TestCase("T2-F7-03", 2, "F7", "Multi-touch joystick + rotate independent release", t2_f7_03),
     TestCase("T2-F7-04", 2, "F7", "pointercancel on joystick zeroes drive cleanly", t2_f7_04),

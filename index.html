@@ -2,12 +2,15 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Robot 3D" />
   <title>Robot AI Mecanum 3D Studio</title>
   <meta name="description" content="Mô hình 3D tỉ lệ 1:1 của robot AI bánh Mecanum: tách rời từng linh kiện, lắp từng bước, xem đi dây bên trong và sơ đồ nguyên lý." />
   <meta name="theme-color" content="#1f2530" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='8' width='56' height='48' rx='12' fill='%231b1e24' stroke='%23ff5a1f' stroke-width='5'/%3E%3Crect x='14' y='20' width='36' height='22' rx='5' fill='%23020617'/%3E%3Ccircle cx='24' cy='31' r='4' fill='%2338bdf8'/%3E%3Ccircle cx='40' cy='31' r='4' fill='%2338bdf8'/%3E%3Crect x='18' y='48' width='28' height='4' rx='2' fill='%2300e5ff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -15,12 +18,16 @@
   <div id="app">
     <header class="topbar">
       <div class="title-wrap">
-        <h1>Robot AI Mecanum 3D Studio <span class="tag">Tỉ lệ 1:1 mm</span></h1>
+        <h1><span>Robot AI Mecanum<span class="long"> 3D Studio</span></span> <span class="tag">Tỉ lệ 1:1 mm</span></h1>
         <p class="subtitle">Kéo để xoay, chụm hoặc cuộn để phóng to, bấm vào linh kiện để xem kích thước và cách lắp</p>
       </div>
       <div class="status-pills">
         <span id="badge-mode" class="pill">CHẾ ĐỘ: SẴN SÀNG</span>
         <span id="badge-xbox" class="pill muted">Xbox: Chưa kết nối</span>
+      </div>
+      <div class="app-tools">
+        <button id="btn-full-app" aria-label="Toàn màn hình" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        <button id="btn-panel" aria-label="Bảng thông tin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
       </div>
     </header>
 
@@ -28,11 +35,11 @@
       <!-- 3D Viewport -->
       <section class="viewport-card">
         <nav class="view-tabs" aria-label="Chế độ xem">
-          <button data-view="robot" class="active">Robot</button>
-          <button data-view="explode">Tách rời</button>
-          <button data-view="build">Lắp từng bước</button>
-          <button data-view="wiring">Đi dây bên trong</button>
-          <button data-view="schematic">Sơ đồ nguyên lý</button>
+          <button data-view="robot" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v9H5zM12 8V4M9 12h.01M15 12h.01M3 11v3M21 11v3"/></svg><span class="long">Robot</span><span class="short">Robot</span></button>
+          <button data-view="explode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg><span class="long">Tách rời</span><span class="short">Tách rời</span></button>
+          <button data-view="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z"/></svg><span class="long">Lắp từng bước</span><span class="short">Lắp ráp</span></button>
+          <button data-view="wiring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v5a4 4 0 0 0 4 4h6a4 4 0 0 1 4 4v3M5 4h.01M19 20h.01M15 4v4"/></svg><span class="long">Đi dây bên trong</span><span class="short">Đi dây</span></button>
+          <button data-view="schematic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 10v7h7"/></svg><span class="long">Sơ đồ nguyên lý</span><span class="short">Sơ đồ</span></button>
           <button id="btn-wide" class="tool" aria-pressed="false">Ẩn bảng bên</button>
           <button id="btn-full" class="tool">Toàn màn hình</button>
         </nav>
@@ -87,7 +94,7 @@
           <div id="schematic" data-in="schematic" hidden></div>
 
           <div class="touch-pad left-pad" data-in="robot">
-            <div class="pad-title">Di chuyển (W/A/S/D)</div>
+            <div class="pad-title">Di chuyển<span class="long"> (W/A/S/D)</span></div>
             <div id="touch-joystick" role="application" aria-label="Cần điều khiển di chuyển">
               <span class="joy-mark up">▲</span><span class="joy-mark down">▼</span>
               <span class="joy-mark left">◀</span><span class="joy-mark right">▶</span>
@@ -97,7 +104,7 @@
 
           <div class="touch-pad right-pad" data-in="robot">
             <button id="btn-estop" class="estop">DỪNG KHẨN CẤP</button>
-            <div class="pad-title">Xoay thân (Q/E)</div>
+            <div class="pad-title">Xoay thân<span class="long"> (Q/E)</span></div>
             <div id="touch-rotate" class="rot-btns">
               <button data-rot="-1">↺ Trái</button>
               <button data-rot="1">Phải ↻</button>
@@ -152,6 +159,14 @@
 
       <!-- Right Sidebar: Part Inspector & AI Control -->
       <aside class="sidebar">
+        <div id="install-card" class="panel">
+          <div class="panel-head">
+            <h2>Cài lên máy này</h2>
+            <button id="btn-install-close" class="btn" aria-label="Ẩn phần cài đặt">✕</button>
+          </div>
+          <p id="install-text"></p>
+          <button id="btn-install" class="btn primary" hidden>Cài ứng dụng</button>
+        </div>
         <div class="panel" data-in="build" hidden>
           <div class="panel-head">
             <h2>Các bước lắp</h2>
