@@ -152,3 +152,22 @@ test('tách lớp: hai đầu dây luôn dính điểm hàn, dây trong một l�
   }
   for (const m of Object.keys(MODULES)) assert.ok(['base', 'deck', 'top'].includes(layerOf(m)));
 });
+
+test('Mini Pro schematic covers all boards and four independent motor channels', async () => {
+  const { connections, terminals, proDiagram } = await import('../../src/proSchematic.js');
+  const { proParts, proLinks } = await import('../../src/proLayout.js');
+  const svg = proDiagram();
+  assert.doesNotMatch(svg, /undefined|NaN/);
+  const ids = [...svg.matchAll(/data-wire="(\d+)"/g)].map(m => Number(m[1]));
+  assert.deepEqual(ids.sort((a,b) => a-b), connections.map(c => c.id));
+  for (const c of connections) assert.ok(terminals[c.a] && terminals[c.b] && c.pin && c.target);
+  for (const id of proParts.keys()) assert.ok(svg.includes(`data-device="${id}"`), id);
+  const motors = proLinks.filter(link => link[2] === 'Motor ±');
+  assert.equal(motors.length, 4);
+  for (const [driver,motor] of motors) {
+    const pins = source => connections.filter(c => c.a === source && c.b === motor).map(c => c.target);
+    assert.deepEqual(pins(driver), ['M1','M2']);
+    assert.deepEqual(pins('rp2040'), ['A','B']);
+    assert.deepEqual(pins('GND'), ['G enc']);
+  }
+});

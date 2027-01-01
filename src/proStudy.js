@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { setupSheet, VIEW_NAMES } from './views.js';
 import { routeProLinks, proName } from './proView.js';
 import { proLinks, proParts } from './proLayout.js';
-import { SHEET } from './schematic.js';
+import { connections, terminals, proDiagram } from './proSchematic.js';
 
 const get = id => document.getElementById(id);
 const steps = [
@@ -17,41 +17,73 @@ const steps = [
   ['Mặt trước và nóc', 'Căn LCD, ống kính camera và vùng cảm ứng TTP223.', 'lcd','camera','touch'],
   ['Hoàn thiện vỏ', 'Kiểm tra đường dây, thử dừng động cơ và kiểm tra vùng nhìn trước khi đóng vỏ.', 'shell'],
 ];
-const matches = (step,id) => step.slice(2).some(key => id === key || id.startsWith(key+'-'));
+const matches = (step,id) => step.slice(2).some(key => id === key || (id !== 'motor-power' && id.startsWith(key+'-')));
 const hex = color => '#'+color.toString(16).padStart(6,'0');
 const name = id => proName(proParts.get(id));
-function diagram() {
-  const rows = proLinks.map(([a,b,label,color],i) => {
-    const x = 55 + Math.floor(i/20)*1650;
-    const y = 210 + i%20*106;
-    return `<g data-link="${i}" transform="translate(${x} ${y})" cursor="pointer">
-      <rect width="1590" height="94" rx="16" fill="#edf3f8"/>
-      <text x="22" y="61">${name(a)}</text>
-      <path d="M610 60H952" stroke="${hex(color)}" stroke-width="8"/>
-      <text x="780" y="43" text-anchor="middle">${label}</text>
-      <text x="980" y="61">${name(b)}</text></g>`;
-  });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 ${SHEET.w} ${SHEET.h}" font-family="sans-serif" font-size="28" fill="#192d44">
-    <style>.pick rect{fill:#fed7aa}</style>
-    <text x="55" y="95" font-size="60" font-weight="bold">Mini Pro · Sơ đồ kết nối theo cụm</text>
-    <text x="55" y="160">Mỗi đường biểu diễn một nhóm tín hiệu hoặc nguồn. Cần đối chiếu chân và mát chung trên bo thực.</text>
-    ${rows.join('')}</svg>`;
-}
-
 export function createProViews(ctx) {
   const {state} = ctx;
   let robot, step = 0, chosen = null, timer, isolated = null;
   const split = get('sl-split');
-  const {sheet,fitSheet} = setupSheet(diagram, e => selectLink(e.target.closest('[data-link]')?.dataset.link));
+  const {sheet,fitSheet} = setupSheet(proDiagram, e => {
+    const wire = e.target.closest('[data-wire]');
+    const device = e.target.closest('[data-device]');
+    if (wire) selectCircuit({wire:Number(wire.dataset.wire)});
+    else if (device) selectCircuit({device:device.dataset.device});
+    else selectCircuit({});
+    if (wire || device) ctx.openPanel();
+  }, 'mini-pro-nguyen-ly.svg');
   get('sheet-print').textContent = 'In sơ đồ A3';
-  get('btn-gnd').hidden = true;
-  get('wire-list').parentElement.querySelector('.hint').textContent = 'Kết nối dự kiến theo cụm';
+  const hint = get('wire-list').parentElement.querySelector('.hint');
+  const ground = get('btn-gnd');
+  const card = get('part-card');
+  let selection = {};
+  const terminalName = (device,pin) => terminals[device]+' · '+pin;
+  const circuitRows = connections.map(({a,b,pin,target,label,color,id}) => {
+    const row = document.createElement('button');
+    row.className = 'wire-row';
+    row.innerHTML = `<i style="background:${color}"></i>${terminalName(a,pin)} ↔ ${terminalName(b,target)} <em>${label}</em>`;
+    row.onclick = () => selectCircuit({wire:id});
+    return row;
+  });
+  function selectCircuit(next) {
+    const same = next.wire != null && next.wire === selection.wire || next.device && next.device === selection.device;
+    selection = same ? {} : next;
+    const {wire,device} = selection;
+    const selected = connections[wire];
+    const ids = new Set(connections.filter(c => {
+      if (device === 'GND') return c.net === 'GND';
+      if (device) return c.a === device || c.b === device;
+      if (!selected) return false;
+      const shared = ['GND','SDA','SCL','5V','6V','3V3','AI3'].includes(selected.net);
+      return shared ? c.net === selected.net : c.id === wire;
+    }).map(c => c.id));
+    ground.setAttribute('aria-pressed',device === 'GND' || selected?.net === 'GND');
+    sheet.classList.toggle('selected',ids.size > 0);
+    for (const el of sheet.querySelectorAll('[data-wire]')) el.classList.toggle('pick',ids.has(Number(el.dataset.wire)));
+    for (const el of sheet.querySelectorAll('[data-device]')) {
+      el.classList.toggle('pick',el.dataset.device === device || [selected?.a,selected?.b].includes(el.dataset.device));
+    }
+    circuitRows.forEach((row,i) => {
+      row.classList.toggle('active',ids.has(i));
+      row.hidden = ids.size > 0 && !ids.has(i);
+    });
+    card.hidden = !device;
+    if (device) {
+      const part = proParts.get(device);
+      card.innerHTML = `<h3>${terminals[device]}</h3>` + (part ? `<p>Kích thước dự kiến ${part.size.join(' × ')} mm</p>` : '');
+    }
+    get('wire-info').textContent = selected ? circuitRows[wire].textContent :
+      device ? 'Chọn một chân trong danh sách. Bấm lại bo để xem tất cả.' :
+      'Bấm vào bo hoặc dây để xem chân nối. Bấm vùng trống để bỏ chọn.';
+  }
+  ground.onclick = () => selectCircuit(ground.getAttribute('aria-pressed') === 'true' ? {} :
+    {wire:connections.find(c => c.net === 'GND').id});
   const rows = proLinks.map(([a,b,label,color],i) => {
     const row = document.createElement('button');
     row.className = 'wire-row';
     row.innerHTML = `<i style="background:${hex(color)}"></i>${name(a)} ↔ ${name(b)} <em>${label}</em>`;
     row.onclick = () => selectLink(i);
-    get('wire-list').append(row);
+
     return row;
   });
   const filters = ['Tất cả', 'Tín hiệu', 'Nguồn'].map((label,index) => {
@@ -73,7 +105,7 @@ export function createProViews(ctx) {
     chosen = index == null || chosen === Number(index) ? null : Number(index);
     rows.forEach((row,i) => {
       row.classList.toggle('active',i === chosen);
-      sheet.querySelector(`[data-link="${i}"]`).classList.toggle('pick',i === chosen);
+
     });
     get('wire-info').textContent = chosen === null ? 'Chọn một kết nối để xem hai đầu. Đường dẫn minh họa.' : rows[chosen].innerText;
     paint();
@@ -171,6 +203,13 @@ export function createProViews(ctx) {
     state.view = document.body.dataset.view = view;
     document.querySelectorAll('button[data-view]').forEach(b => b.classList.toggle('active',b.dataset.view===view));
     document.querySelectorAll('[data-in]').forEach(n => {n.hidden = !n.dataset.in.split(' ').includes(view);});
+    const circuit = view === 'schematic';
+    ground.hidden = !circuit;
+    card.hidden = true;
+    hint.textContent = circuit ? 'Chân nối dự kiến' : 'Kết nối theo cụm';
+    get('wire-list').replaceChildren(...(circuit ? circuitRows : rows));
+    if (circuit) selectCircuit({});
+    else if (view === 'wiring') get('wire-info').textContent = 'Chọn kết nối để xem hai đầu.';
     ctx.resized();
     if (view === 'robot') return;
     if (view !== 'wiring') {

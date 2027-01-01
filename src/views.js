@@ -667,7 +667,7 @@ export function createViews(ctx) {
   };
 }
 
-export function setupSheet(buildSVG, onClick) {
+export function setupSheet(buildSVG, onClick, filename = 'so_do_nguyen_ly_robot.svg') {
   const sheetWrap = $('schematic');
   sheetWrap.insertAdjacentHTML('afterbegin', buildSVG());
   const sheet = sheetWrap.querySelector('svg');
@@ -750,7 +750,7 @@ export function setupSheet(buildSVG, onClick) {
   $('sheet-save').addEventListener('click', () => {
     const a = el('a');
     a.href = URL.createObjectURL(new Blob([buildSVG()], { type: 'image/svg+xml' }));
-    a.download = 'so_do_nguyen_ly_robot.svg';
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });

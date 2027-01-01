@@ -75,7 +75,7 @@ export const proParts = new Map(PRO_PARTS.map(p => [p.id, p]));
 export const proLinks = [
   ...PRO_BUSES,
   ['amp', 'speaker', 'SPK ±', 0x9a47ba],
-  ...PRO_PARTS.filter(p => p.id.startsWith('motor-')).map(p =>
+  ...PRO_PARTS.filter(p => /^motor--?1-/.test(p.id)).map(p =>
     [p.position[0] < 0 ? 'driver-left' : 'driver-right', p.id, 'Motor ±', 0xda7122]),
   ...[
     ['battery', 'fuse', '2S'], ['fuse', 'current', '2S'],
