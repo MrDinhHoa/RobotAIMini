@@ -1,131 +1,137 @@
 # Thiết kế robot AI Mecanum bản nhỏ nhất (bánh Ø48, motor N20)
 
-Bản này dành cho người bắt đầu từ số 0, chưa mua linh kiện. Mọi số đo tính bằng mm, lấy từ `src/compactSpecs.js`, cùng nguồn với mô hình 3D. Xem mô hình: mở web, mục **Loại bánh Mecanum** chọn **Ø48**.
+Bản này dành cho người bắt đầu từ số 0, chưa mua linh kiện. Mọi số đo tính bằng mm, lấy từ `src/compactSpecs.js`, cùng nguồn với mô hình 3D trên web. Nối dây xem [sơ đồ nguyên lý](docs/so_do_nguyen_ly.svg) và [danh sách 58 sợi dây](docs/danh_sach_day.md).
 
 ## 1. Kích thước
 
-| Thông số | Bản nhỏ nhất (Ø48) | Bản Ø60 để so sánh |
+| Thông số | Bản này | Bản Ø48 trước | Bản Ø60 |
+|---|---|---|---|
+| Thân vỏ (dài × rộng × cao) | **100 × 54 × 57** | 146 × 88 × 84 | 220 × 156 × 126 |
+| Phủ ngoài 4 bánh | **100 × 110** | 146 × 145 | 220 × 230 |
+| Khoảng sáng gầm | 12 | 12 | 18 |
+| Trục cơ sở (trước tới sau) | 52 | 96 | 154 |
+| Tâm bánh trái tới tâm bánh phải | 84.5 | 119.5 | 200 |
+
+Thể tích khối hộp bao ngoài giảm khoảng 65% so với bản Ø48 trước, vẫn đủ chức năng: lái bằng tay cầm, Xiaozhi AI, màn hình, mic, loa, đo khoảng cách.
+
+**Đã thay gì để nhỏ lại:**
+
+| Trước | Bây giờ | Lợi |
 |---|---|---|
-| Thân vỏ (dài × rộng × cao) | **146 × 88 × 84** | 220 × 156 × 126 |
-| Phủ ngoài 4 bánh | **146 × 145** | 220 × 230 |
-| Khoảng sáng gầm | 12 | 18 |
-| Trục cơ sở (trước tới sau) | 96 | 154 |
-| Tâm bánh trái tới tâm bánh phải | 119.5 | 200 |
+| Pin 2 × 18650 trong khay (77 × 41 × 25) | 2 viên LiPo dẹt 803040 (42 × 30 × 17) | Hết bị pin khóa chiều dài |
+| ESP32-S3 N16R8 (58 × 28) | XIAO ESP32S3 (21 × 17.8) | Bỏ được tầng 2 |
+| HC-SR04 (45 × 20 × 17) | VL53L0X (25 × 12 × 4.4) | Mũi xe mỏng hơn 13 |
+| Loa 2828 + hộp in | Loa 2030 có sẵn hộp kín (30 × 20 × 5.5) | Thấp hơn 10 |
+| OLED 1.3" | OLED 0.96" | Nhỏ hơn 7 mỗi chiều |
+| Mạch có chân cắm | Hàn dây trực tiếp | Thấp hơn khoảng 10 |
 
-**Vì sao không nhỏ hơn được nữa?** Với bộ linh kiện này:
-
-- Chiều dài bị khóa bởi pin 18650 dài 77 nằm giữa hai cặp motor, cộng cảm biến ở mũi và công tắc ở đuôi.
-- Chiều rộng bị khóa bởi khoang pin 47 cộng hai mạch lái motor hai bên.
-- Chiều cao bị khóa bởi ESP32-S3 cao 19 (cả chân cắm), loa và màn hình.
-
-Muốn nhỏ hơn phải bỏ bớt chức năng (loa, màn hình) hoặc đổi sang pin LiPo dẹt.
+**Giới hạn hiện tại:** hai bánh cùng bên chỉ còn cách nhau 4 mm, hai đuôi motor cách nhau 6 mm. Muốn nhỏ nữa phải đổi bánh nhỏ hơn 48 hoặc bỏ bớt chức năng.
 
 ## 2. Danh sách cần mua
 
 | # | Linh kiện | SL | Khi mua cần đúng |
 |---|---|---|---|
 | 1 | Bánh Mecanum Ø48 | 4 | **2 trái + 2 phải**, rộng 25–25.5 |
-| 2 | Khớp nối bánh Ø48, lỗ trục **3 mm** | 4 | Có vít hãm. Chọn loại dài 24; loại dài 30.5 sẽ thò ra ngoài bánh |
-| 3 | Motor GA12-N20 **6 V, khoảng 200 vòng/phút** | 4 | Trục chữ D Ø3 × 10. Dòng kẹt dưới 1 A; tránh loại "HP" dòng kẹt 1.6 A |
-| 4 | Ke bắt motor N20 + vít M2 | 4 | |
-| 5 | Mạch lái motor DRV8833 loại mini | 2 | Cỡ khoảng 18.5 × 16 |
-| 6 | ESP32-S3-Zero (Waveshare) | 1 | 23.5 × 18. Lái motor, nhận tay cầm Xbox |
-| 7 | ESP32-S3 N16R8, 2 cổng USB-C | 1 | Cỡ khoảng 58 × 28. Chạy Xiaozhi AI |
-| 8 | OLED 1.3" I2C | 1 | Mạch 35.4 × 34 |
-| 9 | Mic INMP441 | 1 | Bản tròn Ø14 |
-| 10 | Ampli MAX98357A | 1 | |
-| 11 | Loa 2828 (28 × 28) | 1 | 4 hoặc 8 Ω, 2–3 W |
-| 12 | Cảm biến siêu âm HC-SR04 | 1 | |
-| 13 | Hạ áp mini MP1584EN | 1 | 22 × 17 |
-| 14 | Pin 18650 + khay 2 viên | 2 + 1 | Pin chính hãng, cả khay dài tối đa 77 |
-| 15 | Mạch BMS 2S | 1 | Từ 5 A trở lên |
-| 16 | Sạc 2S **8.4 V** + giắc DC 5.5 × 2.1 | 1 bộ | Không dùng adapter 9 V hay 12 V |
-| 17 | Công tắc bập bênh nhỏ | 1 | Thân khoảng 13 × 9 |
-| 18 | Trụ đồng M3 × 12, vít M3 | 4 | |
-| 19 | Điện trở 1 kΩ và 2 kΩ | 1 + 1 | Chia áp cho chân Echo |
-| 20 | Mica 2.5 hoặc nhựa in 3D, dây, đầu cắm | | |
+| 2 | Khớp nối bánh, lỗ trục **3 mm** | 4 | Có vít hãm, dài tối đa 24 |
+| 3 | Motor GA12-N20 **6 V, khoảng 200 vòng/phút** | 4 | Thân dài 24, trục chữ D Ø3 × 10. Dòng kẹt dưới 1 A |
+| 4 | Mạch lái motor DRV8833 loại mini | 2 | 18.5 × 16, **chưa hàn chân** |
+| 5 | ESP32-S3-Zero (Waveshare) | 1 | 23.5 × 18, **loại không hàn chân** |
+| 6 | Seeed XIAO ESP32S3 | 1 | 21 × 17.8, 8 MB PSRAM, có ăng-ten rời kèm theo |
+| 7 | OLED 0.96" I2C | 1 | Mạch khoảng 27.3 × 27.8, 4 chân GND VCC SCL SDA |
+| 8 | Mic INMP441 | 1 | Bản tròn Ø14 |
+| 9 | Ampli MAX98357A | 1 | 19 × 18 |
+| 10 | Loa 2030 hộp kín, 8 Ω 2 W | 1 | 30 × 20 × 5.5 |
+| 11 | Cảm biến VL53L0X (GY-530) | 1 | 25 × 10.7 tới 12 |
+| 12 | Hạ áp mini MP1584EN | 1 | 22 × 17 |
+| 13 | Diode Schottky SS34, vỏ SMA | 1 | |
+| 14 | Pin LiPo 803040, 3.7 V khoảng 1000 mAh | 2 | **Cùng lô**, xả liên tục từ 3 A trở lên, có dây sẵn |
+| 15 | Mạch BMS 2S, 5 A trở lên | 1 | Tối đa 41 × 8 × 2.3, có chân BM |
+| 16 | Sạc 2S **8.4 V** (CC/CV) + giắc DC tròn nhỏ | 1 bộ | Thân giắc tối đa Ø11 × 12. Không dùng adapter 9 V hay 12 V |
+| 17 | Công tắc bập bênh nhỏ | 1 | Thân tối đa 13 × 9 × 12 |
+| 18 | Trụ M2 × 18, vít M2 | 4 | |
+| 19 | Dây silicone 22 / 26 / 30 AWG | 1.2 / 1.4 / 3.5 m | Đã cộng khoảng 20% hao hụt |
+| 20 | Tụ gốm 100 nF, ống co nhiệt, băng xốp 1.5 mm, nhựa in PETG | | 4 tụ |
 
-Nên mua mục 1–5 trước, lắp thử xe chạy được rồi mới mua phần AI. Kích thước module giữa các nhà bán lệch nhau 1–2 mm: **đo đồ thật trước khi in vỏ**.
+Nên mua mục 1–5 và 12–16 trước, chạy được xe rồi mới mua phần AI. Kích thước module giữa các nhà bán lệch nhau 1–2 mm: **đo đồ thật trước khi in vỏ**.
 
-## 3. Chi tiết cắt và in
+## 3. Chi tiết in 3D
 
 | Chi tiết | Kích thước | Ghi chú |
 |---|---|---|
-| Tấm tầng 1 | 124 × 82.4 × 2.5 | Khoét 83 × 47 cho pin. Tâm lỗ khoét lệch 8.4 về phía trước so với tâm tấm |
-| Tấm tầng 2 | 130 × 82.4 × 2.5 | |
-| Khoang pin | 83 × 47, đáy dày 2.8 | Treo dưới tầng 1 |
-| 2 vách sườn | 141 × 39 × 2.4 | 2 lỗ 12.7 × 10.7 cho motor, tâm cao 24, cách nhau 96 |
-| Vòm nóc | Rộng 88, vách 2.4, bo R13 | Lỗ loa trên nóc |
-| Mũi trước | 88 × 27 × 2.4 | 2 lỗ Ø16.8, tâm cách nhau 26, cao 28 |
-| Mặt nạ | 88 × 45.7 × 2.4, ngửa 10° | Ô màn hình 32 × 19, lỗ mic Ø2.8 |
-| Tấm sau | 88 × 72 × 2.4 | Lỗ USB, công tắc, sạc, khe thoáng |
+| Khay đáy | 95 × 49.3 × 2 | 4 yên motor cao 5, khuyết giữa phía trước cho cảm biến |
+| Tấm đỡ mạch | 79.1 × 49.2 × 2 | Khe giữa 29 × 7.2 để luồn dây |
+| Vỏ | 100 × 54 × 45, vách 2, bo nóc R10 | Hở đáy. Mỗi bên 2 rãnh rộng 12.7 cho motor. Mặt trước ngửa 10° |
 
-Dung sai in 0.35 mỗi khe. Vách 2.4 là 6 đường in với đầu phun 0.4.
+Lỗ trên vỏ: màn hình 23 × 12.4, cảm biến 9 × 4.5, mic Ø2.4, cụm lỗ loa trên nóc, 2 lỗ USB 10 × 4.6, công tắc 9.8 × 6.8, giắc sạc Ø8.4, khe thoáng phía sau. Dung sai in 0.35.
 
 ## 4. Vị trí linh kiện
 
-Gốc tọa độ là mặt sàn, giữa xe. X ngang, Y cao, Z dọc (dương về phía mặt robot). X âm là bên trái **khi đứng trước nhìn vào mặt robot**.
+Gốc tọa độ là mặt sàn, giữa xe. X ngang, Y cao, Z dọc (dương về phía mặt robot). X âm là bên trái **khi đứng trước nhìn vào mặt robot**, tức là bên phải của chính xe.
 
 | Linh kiện | Dài × rộng × cao | X / Y / Z (tâm) | Nơi lắp |
 |---|---|---|---|
-| Bánh Ø48 | 48 × 25.5 × 48 | ±59.8 / 24 / ±48 | Ngoài vỏ |
-| Motor N20 | 12 × 24 × 10 | ±32 / 24 / ±48 | Dưới tầng 1, nằm ngang |
-| Pin 2S + BMS | 77 × 41 × 25 | 0 / 27.5 / 0 | Khoang pin |
-| DRV8833 (×2) | 18.5 × 16 × 5 | ±32.4 / 35.5 / 4 | Tầng 1, hai bên pin |
-| MP1584EN | 17 × 22 × 5 | 0 / 35.5 / -53 | Tầng 1, phía sau |
-| Công tắc | 14 × 13 × 9 | -26 / 37.5 / -63.5 | Tấm sau |
-| Giắc sạc | 14 × 11 × 11 | 26 / 38.5 / -63.5 | Tấm sau |
-| HC-SR04 | 17 × 45 × 20 | 0 / 28 / 64 | Mũi trước |
-| ESP32-S3-Zero | 23.5 × 18 × 8 | -25 / 51.5 / -58.5 | Tầng 2, USB ra sau |
-| ESP32-S3 N16R8 | 58 × 28 × 19 | 24 / 57 / -41 | Tầng 2, USB ra sau |
-| MAX98357A | 18 × 19 × 10 | -25 / 52.5 / -18 | Tầng 2 |
-| OLED 1.3" | 9 × 35.4 × 34 | 0 / 60.8 / 65.1 | Sau mặt nạ, ngửa 10° |
-| Mic INMP441 | 11 × 14 × 14 | -30 / 65 / 64 | Sau lỗ mic |
-| Hộp loa | 32 × 32 × 16 | 0 / 73.3 / 14 | Sát nóc |
-| Trụ đồng M3 × 12 (×4) | | ±37.5 / 39 / ±47 | Tầng 1 lên tầng 2 |
+| Bánh Ø48 (×4) | 48 × 25.5 × 48 | ±42.3 / 24 / ±26 | Ngoài vỏ |
+| Motor N20 (×4) | 12 × 24 × 10 | ±15 / 24 / ±26 | Yên trên khay đáy |
+| Pin 2S | 30 × 42 × 17 | 0 / 22.5 / 0 | Giữa hai cặp motor |
+| BMS | 2.3 × 41 × 8 | 0 / 24 / 34.7 | Dựng đứng trước motor |
+| Công tắc | 12 × 13 × 9 | -12 / 23 / -42 | Mặt sau |
+| Giắc sạc | 12 × 11 × 11 | 12 / 23 / -42 | Mặt sau |
+| ESP32-S3-Zero | 23.5 × 18 × 5.9 | -13.5 / 37 / -36 | Tấm đỡ mạch, USB ra sau |
+| XIAO ESP32S3 | 21 × 17.8 × 5.9 | 13.5 / 37 / -37.3 | Tấm đỡ mạch, USB ra sau |
+| DRV8833 (×2) | 18.5 × 16 × 4 | ±9.5 / 36 / -5 | Tấm đỡ mạch |
+| MP1584EN | 22 × 17 × 5.7 | -11.5 / 36.9 / 18 | Tấm đỡ mạch |
+| MAX98357A | 19 × 18 × 3.9 | 11.5 / 36 / 18 | Tấm đỡ mạch |
+| OLED 0.96" | 4 × 27.3 × 27.8 | 0 / 39.9 / 40.8 | Sau mặt trước |
+| VL53L0X | 4.4 × 25 × 12 | 0 / 19.3 / 44.2 | Sau mặt trước |
+| Loa 2030 | 20 × 30 × 5.5 | 0 / 52.3 / -5 | Dán dưới nóc |
+| Mic INMP441 | 14 × 14 × 3 | 0 / 53.5 / 26 | Dán dưới nóc |
 
-Khe hở quan trọng: bánh tới vỏ 3, motor tới tầng 1 là 1.5, trên DRV8833 là 7, ăng-ten tới linh kiện gần nhất 12.
+Khe hở quan trọng: bánh tới vỏ 2.5, pin tới tấm đỡ mạch 1, khoang đi dây giữa các mạch và loa 9.6.
 
 ## 5. Nối dây
 
-**Nguồn:** Pin 2S → BMS → công tắc → chia 2 đường: (a) thẳng vào VM của hai DRV8833, (b) qua MP1584EN ra 5.0 V cho hai ESP32, HC-SR04, MAX98357A. OLED và mic lấy 3.3 V từ ESP32-S3 N16R8. **Tất cả GND nối chung.**
+Trái/phải ở phần này tính theo thân xe, như người ngồi trên xe.
 
-**ESP32-S3-Zero (lái xe).** Trái/phải ở bảng này tính theo thân robot, như người ngồi trên xe.
-
-| Chân | Nối tới |
-|---|---|
-| GPIO 1, 2 | DRV8833 số 1: IN1, IN2 (bánh trước trái) |
-| GPIO 4, 5 | DRV8833 số 1: IN3, IN4 (bánh sau trái) |
-| GPIO 6, 7 | DRV8833 số 2: IN1, IN2 (bánh trước phải) |
-| GPIO 8, 9 | DRV8833 số 2: IN3, IN4 (bánh sau phải) |
-| GPIO 10 | HC-SR04 Trig |
-| GPIO 11 | HC-SR04 Echo, **qua cầu chia 1 kΩ / 2 kΩ** |
-| GPIO 12, 13 | TX, RX nối chéo sang ESP32-S3 N16R8 |
-| 3V3 | Chân EEP / SLEEP của hai DRV8833 |
-
-**ESP32-S3 N16R8 (Xiaozhi AI).** Theo sơ đồ bản "bread compact" của Xiaozhi; đối chiếu lại với đúng phiên bản firmware bạn nạp.
+**ESP32-S3-Zero (lái xe)**
 
 | Chân | Nối tới |
 |---|---|
-| GPIO 4, 5, 6 | INMP441: WS, SCK, SD |
-| GPIO 7, 15, 16 | MAX98357A: DIN, BCLK, LRC |
-| GPIO 41, 42 | OLED: SDA, SCL |
-| GPIO 17, 8 | TX, RX nối chéo sang ESP32-S3-Zero |
+| GP1, GP2, GP4, GP5 | DRV8833 phải: IN1, IN2, IN3, IN4 |
+| GP7, GP8, GP9, GP10 | DRV8833 trái: IN1, IN2, IN3, IN4 |
+| GP6, GP11 | VL53L0X: SDA, SCL |
+| GP12 (TX), GP13 (RX) | XIAO: D7, D6 |
+| 3V3 | VL53L0X VIN, chân EEP của hai DRV8833 |
+
+Ở mỗi DRV8833, OUT1 và OUT2 là motor trước, OUT3 và OUT4 là motor sau. Không dùng GP3 vì chân này ảnh hưởng lúc khởi động.
+
+**XIAO ESP32S3 (Xiaozhi AI)**
+
+| Chân | GPIO | Nối tới |
+|---|---|---|
+| D0, D1, D3 | 1, 2, 4 | INMP441: WS, SCK, SD |
+| D10, D9, D8 | 9, 8, 7 | MAX98357A: DIN, BCLK, LRC |
+| D4, D5 | 5, 6 | OLED: SDA, SCL |
+| D6 (TX), D7 (RX) | 43, 44 | ESP32-S3-Zero: GP13, GP12 |
+| 3V3 | | OLED VCC, INMP441 VDD |
+
+**Xiaozhi chưa có cấu hình sẵn cho đúng bộ này.** Khi biên dịch, lấy board `bread-compact-wifi`, sửa các chân trong `config.h` theo bảng trên và chọn phân vùng flash 8 MB.
 
 ## 6. Thứ tự làm
 
-1. Chỉnh MP1584EN ra đúng **5.0 V** bằng đồng hồ đo **trước khi** nối vào mạch nào.
-2. Bắt 4 motor và khoang pin dưới tầng 1, gắn hai DRV8833.
-3. Gắn bánh. **Nhìn từ trên xuống, con lăn 4 bánh tạo thành chữ X**, sai thì xe không trượt ngang được.
-4. Kê xe hở sàn, thử từng motor. Bánh quay ngược thì đổi hai dây của motor đó.
-5. Chạy thử trên sàn phẳng bằng tay cầm.
-6. Lắp tầng 2 và phần AI, thử riêng, rồi mới nối UART giữa hai mạch.
-7. Đo lại linh kiện thật, in vỏ, chụp vỏ từ trên xuống.
+Web có chế độ **Lắp từng bước** với 16 bước có hình. Các mốc cần nhớ:
 
-## 7. Giới hạn cần biết
+1. Hàn dây motor **trước khi** đặt pin.
+2. Chỉnh MP1584EN ra **5.3 V** đo tại OUT+ trước khi nối các mạch 5 V. Diode SS34 làm điện áp còn khoảng 5 V.
+3. Nạp chương trình lái và thử 4 motor khi vỏ còn mở. Bánh quay ngược thì đổi hai dây của motor đó.
+4. Thử mic, loa, màn hình, cảm biến rồi mới chụp vỏ.
+5. Lắp bánh sau cùng. **Nhìn từ trên xuống, con lăn 4 bánh tạo thành chữ X.**
 
-- **Chỉ chạy tốt trên sàn phẳng.** Gầm 12 mm, không qua được bậc cửa hay thảm dày.
+## 7. An toàn và giới hạn
+
+- **Pin LiPo không được chập, đâm thủng, ép chặt.** Sạc khi tắt công tắc, có người trông.
+- **Tắt công tắc trước khi cắm USB** để nạp chương trình.
 - **Motor 6 V dùng pin 8.4 V:** giới hạn PWM tối đa khoảng 70%.
-- **Khe motor tới tầng 1 chỉ 1.5 mm:** không luồn dây qua đây, dùng ke thấp hoặc ke in 3D.
-- **Chưa ai lắp thật bản này.** Mô hình đã kiểm tra không có chi tiết nào đè lên nhau, nhưng chưa tính chỗ cho đầu cắm và bó dây. Nên hàn dây trực tiếp thay vì dùng dây cắm.
-- Vỏ **chưa có file in STL**, chưa có tai bắt ốc và lỗ vít.
+- **Chỉ chạy tốt trên sàn phẳng.** Gầm 12 mm. Trục cơ sở ngắn nên tăng tốc từ từ để xe không chúi.
+- **Cần tay nghề hàn khá:** 116 mối hàn trong khoang 96 × 50. Người mới nên ráp thử trên bàn trước khi cho vào vỏ.
+- **Chưa ai lắp thật bản này.** Mô hình đã kiểm tra linh kiện không đè lên nhau và dây không xuyên qua linh kiện, nhưng chưa tính phần dây dư 60 mm gấp trong nóc.
+- Vỏ **chưa có file in STL**, chưa có ngàm cài và lỗ vít.

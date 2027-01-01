@@ -1,22 +1,9 @@
 /**
- * compactBuilder.js — 3D model of the smallest version (Ø48 wheels + N20 motors).
+ * compactBuilder.js — 3D model of the smallest robot (Ø48 wheels + N20 motors).
  * Returns the same shape as buildRobotModel() so the studio can swap models freely.
  */
 import * as THREE from 'three';
-import {
-  PARTS_INFO,
-  tagPart,
-  createAcrylicPlate,
-  createSunkenBatteryBay,
-  createStandoff,
-  createMecanumWheel,
-  createBatteryPack2S,
-  createESP32Board,
-  createHCSR04,
-  createOLEDAndAudioHead,
-  createWire,
-  makeStatusLeds,
-} from './robotBuilder.js';
+import { PARTS_INFO, tagPart, createStandoff, createMecanumWheel, createOledFace, makeStatusLeds } from './robotBuilder.js';
 import {
   createProceduralTextures,
   makeRoundedRectShape,
@@ -26,68 +13,95 @@ import {
   registerShell,
   setShellMode,
 } from './shellBuilder.js';
-import { COMPACT_DIMS, COMPACT_DECKS, computeCompactLayout, validateCompactLayout } from './compactSpecs.js';
-
-const DEG = Math.PI / 180;
+import {
+  BOARDS, BOARD_LIFT, COMPACT_DIMS, CRADLE_X, DECK, FRONT, PCB_T,
+  computeCompactLayout, frontPoint, padMap, validateCompactLayout,
+} from './compactSpecs.js';
+import { wirePath } from './wirePath.js';
+import { KINDS, NETS, WIRES } from './wiring.js';
+import routes from './wireRoutes.json' with { type: 'json' };
 
 // Only the fields that differ from the standard robot
 const COMPACT_PARTS = {
   chassis: {
-    name: 'Khung 2 tầng + Khoang pin',
-    dims: '146 × 88 × 84 mm',
-    desc: 'Hai tấm mica hoặc in 3D dày 2.5 mm, rộng 82.4 mm. Tấm dưới dài 124 mm khoét giữa 83 × 47 mm cho pin, tấm trên dài 130 mm.',
-    mountNotes: '4 trụ đồng M3 × 12 mm tại X = ±37.5, Z = ±47. Pin treo thấp dưới tầng 1, gầm cách sàn 12 mm. Công tắc và giắc sạc ở mặt sau.',
+    layer: 'Khung xe',
+    name: 'Khay đáy + Tấm đỡ mạch',
+    dims: 'Khay 95 × 49.3 mm | Tấm 79 × 49 × 2 mm',
+    desc: 'Khay đáy giữ motor, pin, BMS, công tắc và giắc sạc. Một tấm duy nhất phía trên giữ cả 6 mạch điện tử, thay cho 2 tầng trước đây.',
+    mountNotes: '4 trụ M2 × 18 mm tại X = ±22, Z = ±17.8. Tấm đỡ mạch có khe giữa 7.2 mm để luồn dây từ dưới lên.',
   },
   shell: {
-    name: 'Vỏ in 3D bản nhỏ',
-    dims: '146 × 90 × 84 mm (kể cả nẹp cam)',
-    desc: 'Vách dày 2.4 mm, tức 6 đường in với đầu phun 0.4. Gồm vòm nóc, 2 vách sườn, mặt nạ nghiêng 10°, mũi trước và tấm sau.',
-    mountNotes: 'Vách sườn có lỗ 12.7 × 10.7 mm cho mặt hộp số N20. Bánh nằm ngoài vỏ, cách vách 3 mm, không có vè che.',
+    name: 'Vỏ chụp in 3D',
+    dims: '100 × 54 × 57 mm',
+    desc: 'Vỏ liền khối chụp từ trên xuống, vách 2 mm (5 đường in với đầu phun 0.4). Mặt trước nghiêng 10°.',
+    mountNotes: 'Hai bên có rãnh hở đáy 12.7 mm nên chụp vỏ được khi motor đã lắp. Lắp bánh sau cùng. Bánh cách vỏ 2.5 mm.',
   },
   mecanum: {
     name: '4× Bánh Mecanum Ø48 + Motor N20',
-    dims: 'Bánh Ø48 × 25.5 mm (8 con lăn) | Motor 24 × 12 × 10 mm',
-    desc: 'Bánh Mecanum Ø48 (2 trái + 2 phải) kèm khớp nối lỗ trục 3 mm. Motor GA12-N20 6 V, khoảng 200 vòng/phút, trục D Ø3 × 10 mm.',
-    mountNotes: 'Mặt hộp số ngang bằng mặt ngoài vỏ, nên còn 7 mm trục cắm vào khớp nối. Giữ motor bằng ke N20 và vít M2 dưới tầng 1.',
-  },
-  buck: {
-    name: 'Mạch hạ áp mini MP1584EN',
-    dims: '22 × 17 × 5 mm',
-    desc: 'Hạ áp từ pin 2S (6.0–8.4 V) xuống 5 V để nuôi hai mạch ESP32, loa và cảm biến.',
-    mountNotes: 'Nằm ngang phía sau tầng 1. Chỉnh đúng 5.0 V bằng đồng hồ đo trước khi nối vào mạch.',
-  },
-  driver: {
-    name: '2× Driver DRV8833',
-    dims: '18.5 × 16 × 5 mm (×2)',
-    desc: 'Mỗi mạch lái 2 motor, điện áp vào 2.7–10.8 V, dòng khoảng 1.2–1.5 A mỗi kênh. Hợp với motor N20 loại thường.',
-    mountNotes: 'Nằm hai bên khoang pin ở tầng 1 (X = ±32.4). Phía trên còn 7 mm để thoát nhiệt.',
-  },
-  esp32: {
-    name: 'ESP32-S3-Zero (lái motor)',
-    dims: '23.5 × 18 × 8 mm',
-    desc: 'Thay ESP32 WROOM-32 cỡ 54 × 28 mm. Nhận tay cầm Xbox qua Bluetooth LE, phát PWM cho 4 motor và đọc HC-SR04.',
-    mountNotes: 'Tầng 2, góc sau bên trái (nhìn từ trước), cổng USB-C quay ra sau. Cấp 5 V vào chân 5V.',
-  },
-  s3: {
-    dims: '58 × 28 × 19 mm (cả chân)',
-    mountNotes: 'Tầng 2, bên phải (nhìn từ trước), 2 cổng USB-C quay ra sau, ăng-ten quay ra trước.',
+    dims: 'Bánh Ø48 × 25.5 mm | Motor 24 × 12 × 10 mm',
+    desc: 'Hai motor đặt đối lưng, đuôi cách nhau 6 mm. Đây là giới hạn nhỏ nhất theo bề ngang; hai bánh nối đuôi là giới hạn theo chiều dài.',
+    mountNotes: 'Hàn dây motor rồi bọc ống co nhiệt: hai chân motor đối diện chỉ cách nhau khoảng 3 mm. Còn 7.5 mm trục cắm vào khớp nối bánh.',
   },
   battery: {
-    mountNotes: 'Nằm trong khoang 83 × 47 mm giữa xe, đáy pin cách sàn 15 mm. Hai cặp motor nằm trước và sau khoang pin.',
+    layer: 'Khay đáy',
+    name: 'Pin LiPo 2S (2 × 803040) + BMS',
+    dims: 'Pin 42 × 30 × 17 mm | BMS 41 × 8 × 2.3 mm',
+    desc: 'Hai viên LiPo dẹt 803040 (3.7 V, khoảng 1000 mAh) nối tiếp thành 7.4 V. Mạch BMS 2S bảo vệ quá sạc, quá xả và chập.',
+    mountNotes: 'Nằm giữa hai cặp motor, dán băng dính hai mặt. Chừa 1 mm phía trên vì pin LiPo phồng nhẹ khi dùng lâu. Không siết ép pin.',
+  },
+  buck: {
+    layer: 'Tấm đỡ mạch, trước trái',
+    name: 'Mạch hạ áp mini MP1584EN',
+    dims: '22 × 17 × 5 mm',
+    desc: 'Hạ 7.4 V từ pin xuống 5 V để nuôi ESP32-S3-Zero, XIAO ESP32S3 và ampli.',
+    mountNotes: 'Hàn 1 diode SS34 nối tiếp ở OUT+ để điện USB không chạy ngược vào mạch. Chỉnh 5.3 V đo tại OUT+ (sau diode còn khoảng 5 V) trước khi nối các mạch khác.',
+  },
+  driver: {
+    layer: 'Tấm đỡ mạch, giữa',
+    name: '2× Driver DRV8833',
+    dims: '18.5 × 16 mm (×2), không hàn chân cắm',
+    desc: 'Mỗi mạch lái 2 motor cùng một bên xe. Điện áp 2.7–10.8 V, khoảng 1.2–1.5 A mỗi kênh.',
+    mountNotes: 'Hàng chân IN quay ra sau (về phía ESP32-S3-Zero), hàng OUT quay ra trước.',
+  },
+  esp32: {
+    layer: 'Tấm đỡ mạch, sau trái',
+    name: 'ESP32-S3-Zero (lái xe)',
+    dims: '23.5 × 18 mm, không hàn chân cắm',
+    desc: 'Nhận tay cầm Xbox qua Bluetooth LE, phát 8 kênh PWM cho 4 motor, đọc cảm biến khoảng cách.',
+    mountNotes: 'Phía sau bên trái (nhìn từ trước), cổng USB-C quay ra sau.',
+  },
+  s3: {
+    name: 'XIAO ESP32S3 (Xiaozhi AI)',
+    dims: '21 × 17.8 mm, không hàn chân cắm',
+    layer: 'Tấm đỡ mạch, sau phải',
+    desc: '8 MB flash + 8 MB PSRAM. Thay cho mạch ESP32-S3 N16R8 dài 58 mm. Chạy Xiaozhi: mic, loa, màn hình.',
+    mountNotes: 'Cổng USB-C quay ra sau. Dán ăng-ten kèm theo lên mặt trong nóc vỏ.',
   },
   oled: {
-    mountNotes: 'Sau mặt nạ nghiêng 10°, tâm cao 60.8 mm. Ô nhìn 32 × 19 mm.',
+    layer: 'Mặt trước',
+    name: 'Màn hình OLED 0.96" I2C',
+    dims: '27.3 × 27.8 × 4.2 mm',
+    desc: 'OLED 128 × 64 hiển thị khuôn mặt Xiaozhi. Nhỏ hơn bản 1.3" trước đây 7 mm mỗi chiều.',
+    mountNotes: 'Gắn sau mặt trước nghiêng 10°. Hàn dây trực tiếp vào 4 lỗ, không dùng chân cắm.',
   },
   audio: {
-    mountNotes: 'Loa 2828 trong hộp kín 32 × 32 × 16 mm sát nóc; MAX98357A nằm trên tầng 2 bên trái; mic INMP441 sau lỗ Ø2.8 mm ở mặt nạ.',
+    layer: 'Nóc vỏ + tấm đỡ mạch',
+    name: 'Mic INMP441 + Loa 2030 + MAX98357A',
+    dims: 'Loa 30 × 20 × 5.5 mm | Mic Ø14 | Ampli 19 × 18 mm',
+    desc: 'Loa 2030 có sẵn hộp âm kín nên không cần in hộp loa riêng. Mic hướng lên trời để nghe đều mọi phía.',
+    mountNotes: 'Loa và mic dán vào mặt trong nóc vỏ. Đệm xốp quanh mic để bớt rung từ loa và motor.',
   },
   hcsr04: {
-    mountNotes: 'Sát mũi trước, tâm cao 28 mm, 2 mắt chui qua lỗ Ø16.8 mm.',
+    layer: 'Mặt trước, sát gầm',
+    name: 'Cảm biến khoảng cách VL53L0X',
+    dims: '25 × 12 × 4.4 mm',
+    desc: 'Cảm biến laser đo khoảng cách, thay HC-SR04 (45 × 20 × 17 mm). Chạy 3.3 V nên không cần cầu chia điện trở.',
+    mountNotes: 'Ngửa lên 10° theo mặt trước để tia không quét trúng sàn. Gỡ lớp phim bảo vệ trên mắt cảm biến.',
   },
 };
-
 export const COMPACT_PARTS_INFO = PARTS_INFO.map((p) => ({ ...p, ...COMPACT_PARTS[p.id] }));
 
+const D = COMPACT_DIMS;
 const std = (color, roughness = 0.5, metalness = 0.1, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
@@ -111,288 +125,370 @@ function createN20(side) {
   const g = new THREE.Group();
   const brass = std(0xd4a72c, 0.28, 0.85);
   const silver = std(0xcbd5e1, 0.25, 0.88);
-  // Front plate, gear train and motor plate
   box(g, brass, 1, 10, 12, side * 11.5, 0, 0);
   box(g, brass, 1, 10, 12, side * 3.5, 0, 0);
-  for (const r of [[2.6, 1.5], [-2.4, -2]]) cyl(g, silver, 2.2, 7, 'x', side * 7.5, r[1], r[0], 12);
-  // Flat-sided motor can
+  for (const [z, y] of [[2.6, 1.5], [-2.4, -2]]) cyl(g, silver, 2.2, 7, 'x', side * 7.5, y, z, 12);
   const can = cyl(g, silver, 6, 14, 'x', side * -4, 0, 0, 24);
   can.scale.x = 5 / 6; // cylinder X is world Y after the rotation: 10 mm across the flats
   cyl(g, std(0xf8fafc, 0.6), 3, 1, 'x', side * -11.5, 0, 0, 14);
+  for (const z of [-3.5, 3.5]) box(g, brass, 1.6, 2, 0.6, side * -12, 0, z); // solder tabs
   cyl(g, silver, 1.5, 10, 'x', side * 17, 0, 0, 14);
   return g;
 }
 
-function createDRV8833() {
+const BOARD_LOOK = {
+  s3zero: [0x111827, [0xd1d5db, 0x0f172a, 0xb91c1c]],
+  xiao: [0x1f2937, [0xd1d5db, 0xc7ccd3]],
+  drvR: [0x7c1d6f, [0x0f172a]],
+  drvL: [0x7c1d6f, [0x0f172a]],
+  buck: [0x1d4ed8, [0x1f2937, 0x0f172a, 0x27272a]],
+  amp: [0x6b21a8, [0x0f172a]],
+};
+/** Board from the spec table: PCB, its tall components and one gold ring per solder pad. */
+function createBoard(id, statusMat) {
+  const b = BOARDS[id];
+  const [pcb, blockColors] = BOARD_LOOK[id];
   const g = new THREE.Group();
-  box(g, std(0x7c1d6f, 0.45), 16, 1.6, 18.5, 0, 0.8, 0);
-  box(g, std(0x0f172a), 5, 1.2, 6.5, 0, 2.2, 0);
-  const gold = std(0xfacc15, 0.2, 0.9);
-  for (const x of [-6.8, 6.8]) for (let i = 0; i < 6; i++) box(g, gold, 0.8, 3.2, 0.8, x, 1.7, (i - 2.5) * 2.54);
-  return g;
-}
-
-function createMP1584() {
-  const g = new THREE.Group();
-  box(g, std(0x1d4ed8, 0.45), 22, 1.6, 17, 0, 0.8, 0);
-  box(g, std(0x1f2937, 0.6), 7, 3, 7, -3, 3.1, 0);
-  box(g, std(0x0f172a), 4, 1.5, 5, 4.5, 2.35, -3);
-  cyl(g, std(0xe2e8f0, 0.25, 0.85), 1.6, 1.6, 'y', 5, 2.4, 4.5, 12);
-  box(g, std(0xef4444, 0.4, 0, { emissive: 0xef4444, emissiveIntensity: 1.4 }), 1.4, 0.8, 1.4, 9, 2, 0);
-  return g;
-}
-
-/** Waveshare ESP32-S3-Zero footprint; USB-C at -Z, antenna at +Z. */
-function createS3Zero() {
-  const g = new THREE.Group();
-  const silver = std(0xd1d5db, 0.24, 0.86);
-  const gold = std(0xfacc15, 0.2, 0.9);
-  box(g, std(0x111827, 0.48), 18, 1.4, 23.5, 0, 4, 0);
-  box(g, silver, 9, 3.2, 7.3, 0, 6.3, -9.1);
-  box(g, std(0x0f172a), 7, 1, 7, 0, 5.2, 0.5);
-  box(g, std(0xb91c1c, 0.4), 5, 1.2, 1.6, 0, 5.3, 9.6);
-  box(g, std(0x6366f1, 0.3, 0, { emissive: 0x6366f1, emissiveIntensity: 1.6 }), 2, 1, 2, -5.5, 5.2, 4.5);
-  for (const x of [-7.9, 7.9]) {
-    box(g, std(0x1f2937, 0.6), 2, 2.5, 22.8, x, 2.05, 0);
-    for (let i = 0; i < 9; i++) box(g, gold, 0.7, 5, 0.7, x, 2.9, (i - 4) * 2.54);
+  const y = BOARD_LIFT + PCB_T;
+  box(g, std(0xe5e7eb, 0.95, 0), b.w * 0.5, BOARD_LIFT - 0.05, b.l * 0.5, 0, BOARD_LIFT / 2, 0); // foam tape
+  box(g, std(pcb, 0.48), b.w, PCB_T, b.l, 0, BOARD_LIFT + PCB_T / 2, 0);
+  b.blocks.forEach(([x, z, w, l, h], i) => {
+    const metal = blockColors[i] > 0xc00000;
+    box(g, std(blockColors[i], metal ? 0.25 : 0.55, metal ? 0.8 : 0.1), w, h, l, x, y + h / 2, z);
+  });
+  const gold = std(0xfacc15, 0.25, 0.85);
+  const geo = new THREE.CylinderGeometry(0.85, 0.85, 0.12, 10);
+  for (const [x, z] of Object.values(b.pads)) {
+    const m = new THREE.Mesh(geo, gold);
+    m.position.set(x, y + 0.05, z);
+    g.add(m);
   }
+  const silk = createSilk({ ...b, nameZ: id === 'xiao' ? 0.94 : id === 's3zero' ? 0.79 : id === 'amp' ? 0.32 : 0.94 }, { s3zero: 'S3-ZERO', xiao: 'XIAO S3', drvR: '', drvL: '', buck: 'MP1584', amp: 'MAX98357A' }[id], id === 'xiao' ? 0.75 : 0.85);
+  silk.position.y = y + 0.02;
+  g.add(silk);
+  if (id.startsWith('drv')) { // no free space on the board, so the name goes on the chip
+    const chip = createSilk({ w: 7, l: 6 }, 'DRV8833', 0.9);
+    chip.position.y = y + b.blocks[0][4] + 0.02;
+    g.add(chip);
+  }
+  if (statusMat) box(g, statusMat, 2, 0.8, 2, 5.4, y + 0.4, 5.5).userData.isStatusLed = true;
   return g;
 }
 
-function createSwitch() {
+function createBattery() {
   const g = new THREE.Group();
-  box(g, std(0x0f172a, 0.6), 13, 9, 11, 0, 4.5, 1.5);
-  box(g, std(0xf97316, 0.35), 8, 5.5, 5, 0, 4.5, -6.4).rotation.x = 0.2;
+  const foil = std(0xaeb8c4, 0.32, 0.6);
+  for (const y of [4.2, 12.7]) box(g, foil, 41.5, 8.3, 29.5, 0, y, 0);
+  box(g, std(0xf59e0b, 0.5), 42, 16.9, 7, 0, 8.45, 4); // kapton wrap
+  const label = createSilk({ w: 36, l: 12, nameZ: 0.4 }, 'LiPo 2S  7.4 V', 2);
+  label.material.color.set(0x1e293b);
+  label.position.set(0, 16.92, -6);
+  g.add(label);
   return g;
 }
-
-function createDCJack() {
+function createBms() {
   const g = new THREE.Group();
-  box(g, std(0x1e293b, 0.55), 11, 11, 12, 0, 5.5, 1);
-  cyl(g, std(0xcbd5e1, 0.2, 0.9), 3.9, 4, 'z', 0, 5.5, -6.9);
+  box(g, std(0x1d4ed8, 0.45), 41, 8, 1.1, 0, 0, -0.55);
+  for (const x of [-7.5, -3.5, 3.5, 7.5]) box(g, std(0x0f172a), 3, 3.6, 1, x, 1.6, 0.5);
+  const gold = std(0xfacc15, 0.25, 0.85);
+  for (const x of [-18.5, -11, 0, 11, 18.5]) box(g, gold, 2.6, 2.6, 0.15, x, 0, 0.1);
   return g;
 }
 
 const extrude = (shape, depth) =>
   normalizeExtrudeUVs(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 }));
 
-function buildCompactShell() {
-  const d = COMPACT_DIMS;
-  const t = d.wallThickness;
+function createDeck() {
+  const w = DECK.x * 2;
+  const l = DECK.z1 - DECK.z0;
+  const s = DECK.slot;
+  const cz = (DECK.z0 + DECK.z1) / 2;
+  const shape = makeRoundedRectShape(w, l, 2);
+  // Shape +Y becomes world +Z after rotateX(90°)
+  shape.holes.push(makeRoundedRectHole(s.x * 2, s.z1 - s.z0, 1, 1, 0, (s.z0 + s.z1) / 2 - cz));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: D.deckT, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, std(0x9fb4c8, 0.5, 0, { transparent: true, opacity: 0.55 }));
+  mesh.position.set(0, D.deckY, cz);
+  return mesh;
+}
+
+/** Bottom tray with the four motor saddles. */
+function createTray() {
+  const g = new THREE.Group();
+  const mat = std(0x2b323d, 0.7);
+  box(g, mat, 49.3, 1.95, 90.6, 0, D.groundClearance + 0.98, -2.35);
+  for (const sx of [-1, 1]) box(g, mat, 11, 1.95, 4, sx * 19.1, D.groundClearance + 0.98, 44.95); // leaves a notch for the distance sensor
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const w = CRADLE_X[1] - CRADLE_X[0];
+    box(g, mat, w, 4.95, 15, (sx * (CRADLE_X[0] + CRADLE_X[1])) / 2, D.trayTop + 2.47, sz * D.wb);
+    for (const dz of [-6.75, 6.75]) box(g, mat, w, 6, 1.3, (sx * (CRADLE_X[0] + CRADLE_X[1])) / 2, 22, sz * D.wb + dz);
+  }
+  return g;
+}
+
+function createSwitch() {
+  const g = new THREE.Group();
+  box(g, std(0x0f172a, 0.6), 13, 9, 11.9, 0, 0, 0);
+  box(g, std(0xdc2626, 0.35), 9, 6, 4, 0, 0, -7.2).rotation.x = 0.18;
+  for (const x of [-3, 3]) box(g, std(0xcbd5e1, 0.3, 0.8), 2, 0.6, 2, x, 0, 6.6);
+  return g;
+}
+function createJack() {
+  const g = new THREE.Group();
+  cyl(g, std(0x1e293b, 0.55), 5.4, 11.9, 'z', 0, 0, 0, 24);
+  cyl(g, std(0xcbd5e1, 0.2, 0.9), 3.8, 3, 'z', 0, 0, -7.2, 24);
+  for (const x of [-3, 3]) box(g, std(0xcbd5e1, 0.3, 0.8), 2, 0.6, 2, x, 0, 6.6);
+  return g;
+}
+
+function buildShell() {
+  const t = D.wallThickness;
   const tex = createProceduralTextures();
-  const halfW = d.bodyW / 2;
-  const halfL = d.len / 2;
-  const tilt = d.visorTiltDeg * DEG;
-  const splitY = 51; // skirts end and the one-piece roof arch starts
-  const y0 = d.groundClearance;
+  const halfW = D.bodyW / 2;
+  const splitY = 34;
+  const y0 = D.groundClearance;
+  const R = 10;
   const printed = (color, bump, extra = {}) =>
     std(color, 0.66, 0.14, { bumpMap: tex.layerBump || null, bumpScale: tex.layerBump ? bump : 0, ...extra });
-
   const charcoal = printed(0x1f232b, 0.3);
-  const dark = printed(0x12151b, 0.2);
+  const dark = printed(0x0b0d11, 0.1);
   const orange = printed(0xff5a1f, 0.16, { roughness: 0.42 });
   const face = std(0x13161b, 0.84, 0.12, { bumpMap: tex.peiBump || null, bumpScale: tex.peiBump ? 0.4 : 0 });
-  const glass = std(0x020617, 0.14, 0, { transparent: true, opacity: 0.1, depthWrite: false });
-  const led = () => std(0x22d3ee, 0.2, 0.1, { emissive: 0x06b6d4, emissiveIntensity: 2 });
-  const chinLedMat = led();
-  const rearLedMat = led();
 
   const gShell = new THREE.Group();
-  const roof = new THREE.Group();
-  const left = new THREE.Group();
-  const right = new THREE.Group();
-  const front = new THREE.Group();
-  const rear = new THREE.Group();
-  const xrayEdgeGroup = new THREE.Group();
-  xrayEdgeGroup.visible = false;
-  gShell.add(roof, left, right, front, rear, xrayEdgeGroup);
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4 });
-
-  const add = (parent, geo, mat, { edges = false, pos = [0, 0, 0], rotX = 0 } = {}) => {
+  const [roof, left, right, front, rear] = Array.from({ length: 5 }, () => new THREE.Group());
+  gShell.add(roof, left, right, front, rear);
+  const add = (parent, geo, mat, pos = [0, 0, 0]) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(...pos);
-    m.rotation.x = rotX;
     parent.add(m);
-    if (edges) {
-      const line = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 26), edgeMat);
-      line.position.copy(m.position);
-      line.rotation.copy(m.rotation);
-      line.raycast = () => {};
-      xrayEdgeGroup.add(line);
-    }
     return m;
   };
+  const innerZ = (y) => D.len / 2 - (y - y0) * Math.tan(D.tilt) - t / Math.cos(D.tilt);
+  const zRear = -D.len / 2 + t;
 
-  // Inner face of the tilted visor at height y; everything behind it is trimmed to this plane
-  const visorInnerZ = (y) => halfL - Math.max(0, y - d.visorBaseY) * Math.tan(tilt) - t / Math.cos(tilt);
-  const zRear = -halfL + t;
-
-  // 1. Roof arch, front edge sheared to sit flush behind the visor
-  const R = 13;
+  // Roof arch, front edge sheared to sit flush behind the tilted face
   const arch = new THREE.Shape();
   const ix = halfW - t;
-  const iy = d.roofY - t;
   arch.moveTo(halfW, splitY);
-  arch.lineTo(halfW, d.roofY - R);
-  arch.absarc(halfW - R, d.roofY - R, R, 0, Math.PI / 2, false);
-  arch.lineTo(-halfW + R, d.roofY);
-  arch.absarc(-halfW + R, d.roofY - R, R, Math.PI / 2, Math.PI, false);
+  arch.lineTo(halfW, D.roofY - R);
+  arch.absarc(halfW - R, D.roofY - R, R, 0, Math.PI / 2, false);
+  arch.lineTo(-halfW + R, D.roofY);
+  arch.absarc(-halfW + R, D.roofY - R, R, Math.PI / 2, Math.PI, false);
   arch.lineTo(-halfW, splitY);
   arch.lineTo(-ix, splitY);
-  arch.lineTo(-ix, d.roofY - R);
-  arch.absarc(-halfW + R, d.roofY - R, R - t, Math.PI, Math.PI / 2, true);
-  arch.lineTo(halfW - R, iy);
-  arch.absarc(halfW - R, d.roofY - R, R - t, Math.PI / 2, 0, true);
+  arch.lineTo(-ix, D.roofY - R);
+  arch.absarc(-halfW + R, D.roofY - R, R - t, Math.PI, Math.PI / 2, true);
+  arch.lineTo(halfW - R, D.roofY - t);
+  arch.absarc(halfW - R, D.roofY - R, R - t, Math.PI / 2, 0, true);
   arch.closePath();
   const archGeo = new THREE.ExtrudeGeometry(arch, { depth: 1, bevelEnabled: false, curveSegments: 10 });
   const ap = archGeo.attributes.position;
-  for (let i = 0; i < ap.count; i++) {
-    ap.setZ(i, ap.getZ(i) < 0.5 ? zRear : visorInnerZ(ap.getY(i)));
-  }
+  for (let i = 0; i < ap.count; i++) ap.setZ(i, ap.getZ(i) < 0.5 ? zRear : innerZ(ap.getY(i)));
   archGeo.computeVertexNormals();
-  add(roof, normalizeExtrudeUVs(archGeo), charcoal, { edges: true });
+  add(roof, normalizeExtrudeUVs(archGeo), charcoal);
+  const holeGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.4, 10);
+  for (let i = -3; i <= 3; i++) for (let k = -2; k <= 2; k++) add(roof, holeGeo, dark, [i * 3.4, D.roofY - 0.1, -5 + k * 3.4]);
+  add(roof, new THREE.CylinderGeometry(1.2, 1.2, 0.4, 12), dark, [0, D.roofY - 0.1, 26]);
 
-  // Speaker perforation over the acoustic pod
-  const holeGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.5, 10);
-  for (let ix2 = -2; ix2 <= 2; ix2++) {
-    for (let iz = -2; iz <= 2; iz++) add(roof, holeGeo, dark, { pos: [ix2 * 4.6, d.roofY - 0.12, 14 + iz * 4.6] });
+  // Side walls: open-bottom slots let the shell drop over the mounted motors. Shape X = -world Z.
+  const side = new THREE.Shape();
+  const sw = 6 + D.tolerance;
+  const top = D.wheelR + 5 + D.tolerance;
+  side.moveTo(-innerZ(y0), y0);
+  for (const z of [D.wb, -D.wb]) {
+    side.lineTo(-z - sw, y0);
+    side.lineTo(-z - sw, top);
+    side.lineTo(-z + sw, top);
+    side.lineTo(-z + sw, y0);
   }
-  // Cooling louvres on the roof sides
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      add(roof, new THREE.BoxGeometry(0.5, 9, 2.2), dark, { pos: [s * (halfW + 0.05), 62, -44 + i * 6], rotX: -0.4 });
-    }
-    add(roof, new THREE.BoxGeometry(1, 2.4, 126), orange, { pos: [s * (halfW + 0.5), splitY + 1.2, -6] });
-  }
+  side.lineTo(-zRear, y0);
+  side.lineTo(-zRear, splitY);
+  side.lineTo(-innerZ(splitY), splitY);
+  side.closePath();
+  const sideGeo = extrude(side, t).rotateY(Math.PI / 2);
+  add(left, sideGeo, charcoal, [-halfW, 0, 0]);
+  add(right, sideGeo.clone(), charcoal, [halfW - t, 0, 0]);
 
-  // 2. Side skirts with the N20 gearbox openings
-  const skirt = new THREE.Shape();
-  const zf0 = halfL - t; // straight part below the visor
-  // Shape X = -world Z, so the extrusion runs along +X after rotateY(90°)
-  skirt.moveTo(-zf0, y0);
-  skirt.lineTo(-zRear, y0);
-  skirt.lineTo(-zRear, splitY);
-  skirt.lineTo(-visorInnerZ(splitY), splitY);
-  skirt.lineTo(-visorInnerZ(d.visorBaseY + 0.01), d.visorBaseY);
-  skirt.closePath();
-  const gap = d.tolerance;
-  for (const z of [d.wb, -d.wb]) skirt.holes.push(makeRoundedRectHole(12 + gap * 2, 10 + gap * 2, 0.6, 0.6, -z, d.wheelR));
-  const skirtGeo = extrude(skirt, t).rotateY(Math.PI / 2);
-  add(left, skirtGeo, charcoal, { edges: true, pos: [-halfW, 0, 0] });
-  add(right, skirtGeo.clone(), charcoal, { edges: true, pos: [halfW - t, 0, 0] });
+  // Face plate: local origin on the outer face at the bottom edge, +Y up the slope
+  const plate = makeRoundedRectShape(D.bodyW, FRONT.slope, R, 1, 0, FRONT.slope / 2);
+  plate.holes.push(makeRoundedRectHole(23, 12.4, 1, 1, 0, FRONT.oledS - 1));
+  plate.holes.push(makeRoundedRectHole(9, 4.5, 2, 2, 0, FRONT.tofS + 1));
+  const tilted = (geo, mat) => {
+    const m = add(front, geo, mat, [0, y0, D.len / 2]);
+    m.rotation.x = -D.tilt;
+    return m;
+  };
+  tilted(extrude(plate, t).translate(0, 0, -t), face);
+  const trim = makeRoundedRectShape(D.bodyW, FRONT.slope, R, 1, 0, FRONT.slope / 2);
+  trim.holes.push(makeRoundedRectHole(D.bodyW - 5, FRONT.slope - 5, R - 2.5, 1.5, 0, FRONT.slope / 2));
+  tilted(extrude(trim, 0.6), orange);
 
-  // 3. Nose plate with the HC-SR04 openings and chin light
-  const nose = makeRoundedRectShape(d.bodyW, d.visorBaseY - y0, 0.5, 4, 0, (d.visorBaseY + y0) / 2);
-  for (const x of [-13, 13]) nose.holes.push(makeCircleHole(x, 28, 8.4));
-  add(front, extrude(nose, t), face, { edges: true, pos: [0, 0, halfL - t] });
-  for (const x of [-13, 13]) {
-    const ring = new THREE.Shape().absarc(x, 28, 9.8, 0, Math.PI * 2, false);
-    ring.holes.push(makeCircleHole(x, 28, 8.4));
-    add(front, extrude(ring, 0.5), orange, { pos: [0, 0, halfL] });
-  }
-  add(front, new THREE.BoxGeometry(50, 2, 0.6), chinLedMat, { pos: [0, 15.5, halfL + 0.3] }).userData.isStatusLed = true;
-
-  // 4. Tilted visor: local origin on the outer face, at the hinge line
-  const visorH = (d.roofY - d.visorBaseY) / Math.cos(tilt);
-  const visor = makeRoundedRectShape(d.bodyW, visorH, R, 0.5, 0, visorH / 2);
-  const winY = (60.8 - d.visorBaseY) / Math.cos(tilt) - 0.3;
-  visor.holes.push(makeRoundedRectHole(32, 19, 2, 2, 0, winY));
-  visor.holes.push(makeCircleHole(-30, (65 - d.visorBaseY) / Math.cos(tilt), 1.4));
-  const hinge = { pos: [0, d.visorBaseY, halfL], rotX: -tilt };
-  const inset = (geo, z) => geo.translate(0, 0, z);
-  add(front, inset(extrude(visor, t), -t), face, { ...hinge, edges: true });
-  const trim = makeRoundedRectShape(d.bodyW, visorH, R, 0.5, 0, visorH / 2);
-  trim.holes.push(makeRoundedRectHole(d.bodyW - 7, visorH - 7, R - 3.5, 3, 0, visorH / 2));
-  add(front, extrude(trim, 0.7), orange, hinge);
-  add(front, new THREE.PlaneGeometry(32, 19).translate(0, winY, -0.4), glass, hinge).userData.noCastShadow = true;
-
-  // 5. Rear panel: USB, switch, charger and vents
-  const back = makeRoundedRectShape(d.bodyW, d.roofY - y0, R, 4, 0, (d.roofY + y0) / 2);
-  // Seen from world space (X not mirrored): board positions come straight from the layout
-  const usbY = d.midTrayY + 6.2;
-  back.holes.push(makeRoundedRectHole(22, 5, 1.5, 1.5, 24, usbY));
-  back.holes.push(makeRoundedRectHole(11, 5, 1.5, 1.5, -25, usbY));
-  back.holes.push(makeRoundedRectHole(9.5, 7.5, 1, 1, -26, d.lowerDeckY + 4.5));
-  back.holes.push(makeCircleHole(26, d.lowerDeckY + 5.5, 4.4));
-  for (let i = 0; i < 5; i++) back.holes.push(makeRoundedRectHole(2, 10, 0.9, 0.9, -8 + i * 4, d.lowerDeckY + 3));
-  add(rear, extrude(back, t), charcoal, { edges: true, pos: [0, 0, -halfL] });
-  for (const x of [-9, 9]) {
-    add(rear, new THREE.BoxGeometry(8, 2, 0.6), rearLedMat, { pos: [x, 70, -halfL - 0.3] }).userData.isStatusLed = true;
-  }
+  // Rear plate
+  const back = makeRoundedRectShape(D.bodyW, D.roofY - y0, R, 1, 0, (D.roofY + y0) / 2);
+  const usbY = D.deckY + BOARD_LIFT + PCB_T + 1.6;
+  for (const id of ['s3zero', 'xiao']) back.holes.push(makeRoundedRectHole(10, 4.6, 1.2, 1.2, BOARDS[id].x, usbY));
+  back.holes.push(makeRoundedRectHole(9.8, 6.8, 0.6, 0.6, -12, 23));
+  back.holes.push(makeCircleHole(12, 23, 4.2));
+  for (let i = -2; i <= 2; i++) back.holes.push(makeRoundedRectHole(1.6, 6, 0.7, 0.7, i * 3.4, 47.5));
+  add(rear, extrude(back, t), charcoal, [0, 0, -D.len / 2]);
 
   const { materialStates, meshStates } = registerShell(gShell);
-  return {
-    gShell,
-    chinLedMat,
-    rearLedMat,
-    cutawayHide: new Set([roof, right]),
-    xrayEdgeGroup,
-    materialStates,
-    meshStates,
+  return { gShell, cutawayHide: new Set([roof, right]), xrayEdgeGroup: null, materialStates, meshStates };
+}
+
+/** One tube per cable, following its routed and bent path. */
+function createCable(route, wire) {
+  const samples = wirePath(route.pts, route.r).map((p) => new THREE.Vector3(...p));
+  const line = new THREE.CatmullRomCurve3(samples);
+  // Exactly through the samples: spline overshoot would touch the neighbours
+  line.getPoint = function getPoint(t, out = new THREE.Vector3()) {
+    const f = t * (this.points.length - 1);
+    const i = Math.min(Math.floor(f), this.points.length - 2);
+    return out.lerpVectors(this.points[i], this.points[i + 1], f - i);
   };
+  line.getPointAt = line.getPoint;
+  line.getTangentAt = line.getTangent;
+  const geo = new THREE.TubeGeometry(line, samples.length - 1, KINDS[wire.kind].od / 2, 7, false);
+  const m = new THREE.Mesh(geo, std(NETS[wire.net][1], 0.42, 0));
+  m.userData = { wireId: wire.id, net: wire.net, group: NETS[wire.net][2], path: line };
+  return m;
+}
+
+/** White silkscreen: board name in the middle, pin names beside the pads (readable when zoomed in). */
+function createSilk(b, name, scale = 1) {
+  const px = 22; // per mm
+  const c = document.createElement('canvas');
+  c.width = Math.round(b.w * px);
+  c.height = Math.round(b.l * px);
+  const g = c.getContext('2d');
+  g.fillStyle = '#f8fafc';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (const [pin, [x, z]] of Object.entries(b.pads ?? {})) {
+    const acrossX = Math.abs(x) > b.w / 2 - 2 && Object.values(b.pads).some(([x2, z2]) => x2 === x && z2 !== z);
+    g.font = `700 ${px * 1.05}px sans-serif`;
+    g.save();
+    if (acrossX) {
+      g.textAlign = x < 0 ? 'left' : 'right';
+      g.translate((x + b.w / 2 + (x < 0 ? 1.15 : -1.15)) * px, (z + b.l / 2) * px);
+    } else {
+      g.textAlign = z < 0 ? 'left' : 'right';
+      g.translate((x + b.w / 2) * px, (z + b.l / 2 + (z < 0 ? 1.15 : -1.15)) * px);
+      g.rotate(Math.PI / 2);
+    }
+    g.fillText(pin, 0, 0);
+    g.restore();
+  }
+  g.font = `700 ${px * 1.5 * scale}px sans-serif`;
+  g.fillText(name, c.width / 2, c.height * (b.nameZ ?? 0.5));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(b.w, b.l),
+    std(0xffffff, 0.7, 0, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.userData.noCastShadow = true;
+  return m;
 }
 
 export function buildCompactRobot() {
   const layout = computeCompactLayout();
-  const { dims } = layout;
-  const shellCtx = buildCompactShell();
+  const L = layout;
+  const shellCtx = buildShell();
   setShellMode(shellCtx, 'solid');
 
   const root = new THREE.Group();
   const [gDrive, gDeck1, gDeck2, gHead, gWires] = Array.from({ length: 5 }, () => new THREE.Group());
   root.add(gDrive, gDeck1, gDeck2, shellCtx.gShell, gHead, gWires);
   const partGroups = { shell: [shellCtx.gShell] };
-  const put = (layer, mesh, partId, x, y, z) => {
-    mesh.position.set(x, y, z);
+  const put = (layer, mesh, partId, mod, pos) => {
+    mesh.position.set(...pos);
+    mesh.userData.mod = mod;
     layer.add(tagPart(mesh, partId, partGroups));
     return mesh;
   };
+  const at = (p) => [p.x, p.y, p.z];
 
   const wheels = {};
   for (const [key, rollerSign] of [['fl', 1], ['fr', -1], ['rl', -1], ['rr', 1]]) {
-    const w = layout.wheels[key];
-    const m = layout.motors[key];
-    wheels[key] = put(gDrive, createMecanumWheel(dims.wheelDia, dims.wheelW, rollerSign), 'mecanum', w.x, w.y, w.z);
-    put(gDrive, createN20(Math.sign(m.x)), 'mecanum', m.x, m.y, m.z);
+    wheels[key] = put(gDrive, createMecanumWheel(D.wheelDia, D.wheelW, rollerSign), 'mecanum', `wheel_${key}`, at(L.wheels[key]));
+    put(gDrive, createN20(Math.sign(L.motors[key].x)), 'mecanum', `motor_${key}`, at(L.motors[key]));
+  }
+  put(gDrive, createTray(), 'chassis', 'tray', [0, 0, 0]);
+
+  put(gDeck1, createBattery(), 'battery', 'battery', [0, D.trayTop, 0]);
+  put(gDeck1, createBms(), 'battery', 'bms', at(L.bms));
+  put(gDeck1, createSwitch(), 'chassis', 'switch', at(L.rearSwitch));
+  put(gDeck1, createJack(), 'chassis', 'jack', at(L.rearCharge));
+  for (const s of L.standoffs) {
+    const post = createStandoff(s.bbox.h - 0.1);
+    post.scale.set(0.68, 1, 0.68); // M2 instead of M3
+    post.children.slice(1).forEach((screw) => { screw.visible = false; });
+    put(gDeck1, post, 'chassis', 'standoff', at(s));
   }
 
-  const { deck1, deck2 } = COMPACT_DECKS;
-  put(gDeck1, createAcrylicPlate(deck1.l, deck1.w, deck1.t, { ...deck1.cut, r: 4, dz: -deck1.z }), 'chassis', 0, dims.lowerDeckY, deck1.z);
-  put(gDeck1, createSunkenBatteryBay(dims), 'chassis', 0, 0, 0);
-  for (const s of layout.standoffs) put(gDeck1, createStandoff(s.bbox.h), 'chassis', s.x, s.y, s.z);
-  put(gDeck1, createSwitch(), 'chassis', layout.rearSwitch.x, dims.lowerDeckY, layout.rearSwitch.z);
-  put(gDeck1, createDCJack(), 'chassis', layout.rearCharge.x, dims.lowerDeckY, layout.rearCharge.z);
-  put(gDeck1, createBatteryPack2S(), 'battery', 0, dims.groundClearance + 3, 0);
-  put(gDeck1, createMP1584(), 'buck', layout.buck.x, dims.lowerDeckY, layout.buck.z);
-  put(gDeck1, createDRV8833(), 'driver', layout.driver1.x, dims.lowerDeckY, layout.driver1.z);
-  put(gDeck1, createDRV8833(), 'driver', layout.driver2.x, dims.lowerDeckY, layout.driver2.z);
-  put(gDeck1, createHCSR04(), 'hcsr04', 0, layout.hcsr04.y, layout.hcsr04.z - 4.5);
+  const statusMat = std(0x22d3ee, 0.2, 0.1, { emissive: 0x06b6d4, emissiveIntensity: 2 });
+  const deck = createDeck();
+  put(gDeck2, deck, 'chassis', 'deck', at(deck.position));
+  for (const [id, partId] of [['s3zero', 'esp32'], ['xiao', 's3'], ['drvR', 'driver'], ['drvL', 'driver'], ['buck', 'buck'], ['amp', 'audio']]) {
+    put(gDeck2, createBoard(id, id === 's3zero' ? statusMat : null), partId, id, [BOARDS[id].x, D.deckY + 0.02, BOARDS[id].z]);
+  }
 
-  put(gDeck2, createAcrylicPlate(deck2.l, deck2.w, deck2.t), 'chassis', 0, dims.midTrayY, deck2.z);
-  put(gDeck2, createS3Zero(), 'esp32', layout.esp32.x, dims.midTrayY, layout.esp32.z);
-  put(gDeck2, createESP32Board(true), 's3', layout.s3.x, dims.midTrayY, layout.s3.z);
+  // Display and distance sensor behind the tilted face; local -Z = depth behind the outer surface
+  const { oledTex, updateOLED } = createOledFace();
+  const mount = (s) => {
+    const g = new THREE.Group();
+    g.rotation.x = -D.tilt;
+    return [g, frontPoint(0, s, 0)];
+  };
+  const gold = std(0xfacc15, 0.25, 0.85);
+  const [oled, oledPos] = mount(FRONT.oledS);
+  box(oled, std(0x0369a1, 0.4), 27.3, 27.8, 1.2, 0, 0, -4.3);
+  box(oled, std(0x020617, 0.15), 26.7, 19, 1.45, 0, -0.5, -2.97);
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(21.7, 10.9),
+    std(0x020617, 0.88, 0, { map: oledTex, emissiveMap: oledTex, emissive: 0xffffff, emissiveIntensity: 1.65, envMapIntensity: 0.05 })
+  );
+  screen.position.set(0, -1, -2.2);
+  screen.userData.isStatusLed = true;
+  oled.add(screen);
+  for (let i = 0; i < 4; i++) cyl(oled, gold, 0.85, 0.15, 'z', (1.5 - i) * 2.54, 12.2, -4.95, 10);
+  put(gHead, oled, 'oled', 'oled', oledPos);
 
-  const { headGroup, updateOLED } = createOLEDAndAudioHead(layout, dims, partGroups);
-  gHead.add(headGroup);
+  const [tof, tofPos] = mount(FRONT.tofS);
+  box(tof, std(0x1e3a8a, 0.45), 25, 12, 1.2, 0, 0, -4.5);
+  box(tof, std(0x0b0d11, 0.2), 4.4, 2.4, 1, 0, 1, -3.4);
+  for (const x of [-0.9, 1.1]) cyl(tof, std(0x7f1d1d, 0.1, 0.3), 0.5, 0.1, 'z', x, 1, -2.87, 10);
+  for (let i = 0; i < 6; i++) cyl(tof, gold, 0.85, 0.15, 'z', (2.5 - i) * 2.54, -4.4, -5.15, 10);
+  put(gHead, tof, 'hcsr04', 'tof', tofPos);
 
-  const y1 = dims.lowerDeckY;
-  const y2 = dims.midTrayY;
-  const L = layout;
-  for (const [pts, color] of [
-    [[[8, y1 + 1, -32], [9, y1 + 5, -40], [7, y1 + 4, L.buck.z + 6]], 0xef4444],
-    [[[-8, y1 + 1, -32], [-9, y1 + 5, -40], [-7, y1 + 4, L.buck.z + 6]], 0x1e293b],
-    [[[-18, y2 + 6, L.esp32.z], [-4, y2 + 9, -50], [11, y2 + 7, L.s3.z - 6]], 0x3b82f6],
-    [[[-18, y2 + 6, L.esp32.z + 4], [-4, y2 + 7, -44], [11, y2 + 7, L.s3.z]], 0x14b8a6],
-    [[[-33, y2 + 5, L.esp32.z + 6], [-38, y2 + 3, -28], [-39.5, y2 - 3, -6], [L.driver1.x - 5, y1 + 4, 2]], 0xf97316],
-    [[[L.s3.x, y2 + 7, -16], [18, y2 + 9, 22], [8, L.oled.y - 8, L.oled.z - 5]], 0x06b6d4],
-    [[[L.s3.x - 12, y2 + 7, -24], [-4, y2 + 8, -22], [L.amp.x + 8, L.amp.y, L.amp.z]], 0xa855f7],
-  ]) gWires.add(createWire(pts, color));
+  const mic = new THREE.Group();
+  cyl(mic, std(0x7e22ce, 0.45), 7, 1.5, 'y', 0, 0.45, 0, 28);
+  box(mic, std(0xcbd5e1, 0.25, 0.8), 4.7, 1, 3.8, 0, -0.8, 0);
+  for (const z of [-4.6, 4.6]) for (const x of [-2.54, 0, 2.54]) cyl(mic, gold, 0.8, 1, 'y', x, -0.8, z, 10);
+  put(gHead, mic, 'audio', 'mic', at(L.inmp441));
+  const spk = new THREE.Group();
+  box(spk, std(0x15181d, 0.6), 30, 5.3, 20, 0, 0, 0);
+  cyl(spk, std(0x334155, 0.45, 0.3), 8, 0.1, 'y', 0, 2.68, 0, 28);
+  put(gHead, spk, 'audio', 'speaker', at(L.speaker));
+  const ant = new THREE.Group();
+  box(ant, std(0x1c1917, 0.6), 34, 0.25, 7, 0, 0, 0);
+  put(gHead, ant, 's3', 'antenna', [0, D.roofY - D.wallThickness - 0.2, -25]);
 
-  const updateStatusLEDs = makeStatusLeds(shellCtx);
+  for (const w of WIRES) gWires.add(createCable(routes[w.id - 1], w));
+
+  const ctx = { ...shellCtx, chinLedMat: statusMat };
+  const updateStatusLEDs = makeStatusLeds(ctx);
   updateStatusLEDs('ready');
   return {
-    root, wheels, gDrive, gDeck1, gDeck2, gHead, gWires, shellCtx, updateOLED, updateStatusLEDs, dims, layout, partGroups,
+    root, wheels, gDrive, gDeck1, gDeck2, gHead, gWires, updateOLED, updateStatusLEDs, layout, partGroups,
+    shellCtx: ctx,
     gShell: shellCtx.gShell,
+    dims: D,
+    pads: padMap(),
     validation: validateCompactLayout(layout),
   };
 }

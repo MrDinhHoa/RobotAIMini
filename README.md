@@ -1,10 +1,11 @@
 # Robot AI Mecanum 3D Studio
 
-Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: xem kích thước, soi linh kiện bên trong vỏ, kiểm tra khe hở lắp ráp và lái thử.
+Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: tách rời từng linh kiện, lắp từng bước, xem đi dây bên trong, sơ đồ nguyên lý và lái thử.
 
 - **Mở trên web:** https://mrdinhhoa.github.io/RobotAIMini/
 - **Bản chạy không cần mạng (1 file HTML):** https://mrdinhhoa.github.io/RobotAIMini/robot_mecanum_3d_studio.html
-- **Bắt đầu từ số 0:** [THIET_KE_BAN_NHO_NHAT.md](THIET_KE_BAN_NHO_NHAT.md): robot 146 × 145 × 84 mm, danh sách mua, vị trí lắp, sơ đồ nối dây
+- **Bắt đầu từ số 0:** [THIET_KE_BAN_NHO_NHAT.md](THIET_KE_BAN_NHO_NHAT.md): robot 100 × 110 × 57 mm, danh sách mua, vị trí lắp, nối dây
+- **Nối dây:** [sơ đồ nguyên lý](docs/so_do_nguyen_ly.svg) và [danh sách 58 sợi dây](docs/danh_sach_day.md)
 - **Bản lớn Ø60 / Ø80:** [THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md](THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md)
 
 ## Điều khiển
@@ -17,19 +18,23 @@ Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: xem kích thước
 
 Trái/phải tính theo thân robot. Chọn góc nhìn **Sau xe (lái)** để lái thuận tay.
 
-## Bối cảnh
+## Các chế độ xem
 
-- **Khu công nghiệp:** sa bàn tỉ lệ 1:20, robot lái được trong đó, bị chặn bởi nhà, hàng rào và xe đỗ. Kéo thanh giờ để đổi ngày, hoàng hôn, đêm. Bấm tên cảnh dưới khung hình để bay tới góc đó.
-- **Phòng lab:** nền tối có lưới 100 mm, hợp để soi linh kiện.
+- **Robot:** xem kích thước, soi vỏ, lái thử.
+- **Tách rời:** mọi linh kiện bung ra kèm nhãn. Bấm một linh kiện để xem riêng.
+- **Lắp từng bước:** 16 bước từ khay đáy tới lắp bánh, gồm cả thứ tự hàn dây.
+- **Đi dây bên trong:** đủ 58 sợi dây đúng đường đi, cỡ dây và màu. Bấm một sợi hoặc một linh kiện để làm nổi.
+- **Sơ đồ nguyên lý:** kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
 
-Mở thẳng một cấu hình bằng địa chỉ: `?xe=48|60|80&canh=park|lab`.
+Bốn chế độ sau chỉ có cho bản nhỏ nhất Ø48. Mở thẳng một cấu hình bằng địa chỉ: `?xe=48|60|80` và `?xem=explode|build|wiring|schematic`.
 
 ## Lệnh cho người phát triển
 
 ```bash
 npm install
 npm run dev            # chạy thử tại http://localhost:5173
-npm test               # kiểm tra kích thước và giao cắt vỏ với linh kiện
+npm test               # kiểm tra va chạm linh kiện, dây và sơ đồ điện
+npm run route          # tính lại đường đi dây, sơ đồ và danh sách dây sau khi đổi bố trí
 npm run build:single   # tạo dist/ và bản 1 file HTML
 npm run deploy         # build rồi đẩy lên GitHub Pages (nhánh gh-pages)
 ```
@@ -38,7 +43,7 @@ Test E2E cần Python 3.12, `pip install playwright pillow` và Google Chrome:
 
 ```bash
 npm run build:single && npm run preview
-python tests/e2e/run_e2e.py --url "http://localhost:4173/?xe=60&canh=lab"
+python tests/e2e/run_e2e.py --url "http://localhost:4173/?xe=60"
 ```
 
 Đặt `E2E_GPU=1` để chạy bằng GPU thật, nhanh hơn nhiều so với mặc định.
@@ -46,7 +51,8 @@ python tests/e2e/run_e2e.py --url "http://localhost:4173/?xe=60&canh=lab"
 ## Ghi chú kỹ thuật
 
 - **Trái/phải:** tên bánh trong `src/robotSpecs.js` và vị trí linh kiện là nhìn từ trước mặt robot. Điều khiển và PWM trong `src/main.js` là theo thân robot, nên `main.js` đổi chéo bánh khi quay mô hình.
-- **Nguồn số đo:** `src/robotSpecs.js` (Ø60, Ø80) và `src/compactSpecs.js` (Ø48). Khu công nghiệp nằm trong `src/environment.js`. Đổi số đo thì chạy `npm test` để kiểm tra va chạm.
+- **Nguồn số đo:** `src/robotSpecs.js` (Ø60, Ø80) và `src/compactSpecs.js` (Ø48). Đổi số đo thì chạy `npm run route` rồi `npm test`.
+- **Nối dây:** `src/wiring.js` là nguồn duy nhất cho mô hình đi dây, sơ đồ nguyên lý và danh sách dây.
 - **Ảnh tham chiếu kiểu dáng vỏ:** [docs/reference_shell.png](docs/reference_shell.png)
 
 ## Việc có thể làm tiếp

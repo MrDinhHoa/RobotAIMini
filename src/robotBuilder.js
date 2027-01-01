@@ -186,12 +186,10 @@ function makeRoundedRectHole(w, h, r) {
   return p;
 }
 
-export function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = null) {
+function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = null) {
   const shape = makeRoundedRectShape(widthX, lengthZ, 10);
   if (cutout) {
-    const hole = makeRoundedRectHole(cutout.w, cutout.l, cutout.r ?? 4);
-    // Shape +Y becomes world +Z after the rotation below
-    shape.holes.push(new THREE.Path(hole.getPoints(6).map((p) => new THREE.Vector2(p.x, p.y + (cutout.dz ?? 0)))));
+    shape.holes.push(makeRoundedRectHole(cutout.w, cutout.l, cutout.r ?? 4));
   }
   const bevel = 0.2;
   const depth = Math.max(0.5, thickness - bevel * 2);
@@ -216,18 +214,10 @@ export function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = nu
     envMapIntensity: 0.5,
     side: THREE.DoubleSide,
   });
-  const mesh = new THREE.Mesh(geo, mat);
-
-  const edges = new THREE.EdgesGeometry(geo);
-  const line = new THREE.LineSegments(
-    edges,
-    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
-  );
-  mesh.add(line);
-  return mesh;
+  return new THREE.Mesh(geo, mat);
 }
 
-export function createSunkenBatteryBay(dims) {
+function createSunkenBatteryBay(dims) {
   const g = new THREE.Group();
   const bayMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.15 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.2 });
@@ -418,7 +408,7 @@ function createGearedMotor(is370, sideSign) {
   return g;
 }
 
-export function createBatteryPack2S() {
+function createBatteryPack2S() {
   const g = new THREE.Group();
   const holderMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
   const cellMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.25, roughness: 0.35 });
@@ -545,7 +535,7 @@ function createRearChargePortMesh() {
   return g;
 }
 
-export function createESP32Board(isS3) {
+function createESP32Board(isS3) {
   const g = new THREE.Group();
   const len = isS3 ? 58 : 54;
   const wid = 28;
@@ -617,7 +607,7 @@ export function createESP32Board(isS3) {
   return g;
 }
 
-export function createHCSR04() {
+function createHCSR04() {
   const g = new THREE.Group();
   const bluePcb = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 });
   const alu = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 });
@@ -644,147 +634,14 @@ export function createHCSR04() {
   return g;
 }
 
-export function createOLEDAndAudioHead(layout, dims, partGroups) {
-  const g = new THREE.Group();
-  const darkHousing = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.12 });
-  const podWallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.2 });
-  const bluePcb = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.4 });
-  const purplePcb = new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.45 });
-  const speakerMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
-  const silver = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
-
-  // 1. Structural Visor Carrier Bracket anchored to Deck 2 (zero floating meshes)
-  const chassisBrackets = new THREE.Group();
-  const visorPillarH = Math.max(8, layout.oled.y - dims.midTrayY);
-  const micPillarH = Math.max(visorPillarH, layout.inmp441.y - 4.5 - dims.midTrayY);
-  for (const sx of [-19, 19]) {
-    const pH = sx < 0 ? micPillarH : visorPillarH;
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(3.2, pH, 6), darkHousing);
-    pillar.position.set(sx, dims.midTrayY + pH / 2, layout.oled.z - 5);
-    chassisBrackets.add(pillar);
-  }
-  const visorCrossbar = new THREE.Mesh(new THREE.BoxGeometry(42, 4, 6), darkHousing);
-  visorCrossbar.position.set(0, dims.midTrayY + 2, layout.oled.z - 5);
-  chassisBrackets.add(visorCrossbar);
-
-  // 2. Isolated Front-Upper-Left Pinhole Bracket for INMP441
-  const micArmSpan = Math.abs(layout.inmp441.x - -19);
-  const micArm = new THREE.Mesh(new THREE.BoxGeometry(micArmSpan + 4, 3, 4), darkHousing);
-  micArm.position.set((-19 + layout.inmp441.x) / 2, layout.inmp441.y - 6, layout.inmp441.z - 5.2);
-  chassisBrackets.add(micArm);
-  const micCollar = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 2.5), darkHousing);
-  micCollar.position.set(layout.inmp441.x, layout.inmp441.y, layout.inmp441.z - 4.8);
-  chassisBrackets.add(micCollar);
-
-  // 3. Sealed Top-Roof Acoustic Pod (32×32×16 mm) + Adjacent MAX98357A Shelf + Deck 2 Support Struts
-  const pod = layout.acousticPod;
-  const podBottomY = pod.y - pod.bbox.h / 2;
-  const podFloor = new THREE.Mesh(new THREE.BoxGeometry(pod.bbox.w, 2, pod.bbox.l), podWallMat);
-  podFloor.position.set(pod.x, podBottomY + 1, pod.z);
-  chassisBrackets.add(podFloor);
-
-  for (const sx of [-pod.bbox.w / 2 + 1, pod.bbox.w / 2 - 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(2, pod.bbox.h, pod.bbox.l), podWallMat);
-    wall.position.set(pod.x + sx, pod.y, pod.z);
-    chassisBrackets.add(wall);
-  }
-  for (const sz of [-pod.bbox.l / 2 + 1, pod.bbox.l / 2 - 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(pod.bbox.w - 4, pod.bbox.h, 2), podWallMat);
-    wall.position.set(pod.x, pod.y, pod.z + sz);
-    chassisBrackets.add(wall);
-  }
-
-  // Adjacent Amp Mounting Shelf extending from acoustic pod rear (-4mm) to amp rear (-24mm)
-  const ampShelf = new THREE.Mesh(new THREE.BoxGeometry(22, 2.2, 22), darkHousing);
-  ampShelf.position.set(layout.amp.x, layout.amp.y - layout.amp.bbox.h / 2 + 1.1, layout.amp.z + 1);
-  chassisBrackets.add(ampShelf);
-
-  // Twin central aisle vertical struts connecting acoustic pod floor down to Deck 2 (between ESP32 & S3)
-  const strutH = Math.max(8, podBottomY - dims.midTrayY);
-  for (const sx of [-9, 9]) {
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(2.5, strutH, 4), darkHousing);
-    strut.position.set(sx, dims.midTrayY + strutH / 2, pod.z - 8);
-    chassisBrackets.add(strut);
-  }
-
-  tagPart(chassisBrackets, 'chassis', partGroups);
-  g.add(chassisBrackets);
-
-  // 4. OLED 1.3" Assembly (10° upward canted pivot at layout.oled)
-  const oledGroup = new THREE.Group();
-  oledGroup.position.set(layout.oled.x, layout.oled.y, layout.oled.z);
-  oledGroup.rotation.x = layout.oled.rotX;
-
-  const oledPcb = new THREE.Mesh(new THREE.BoxGeometry(35.4, 34, 2.2), bluePcb);
-  oledGroup.add(oledPcb);
-
+/** Animated face drawn on a canvas: { oledTex, updateOLED(mood, text, blink, phase) }. */
+export function createOledFace() {
   const oledCanvas = document.createElement('canvas');
   oledCanvas.width = 256;
   oledCanvas.height = 128;
   const octx = oledCanvas.getContext('2d');
   const oledTex = new THREE.CanvasTexture(oledCanvas);
   oledTex.colorSpace = THREE.SRGBColorSpace;
-
-  const screenMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(31, 18),
-    new THREE.MeshStandardMaterial({
-      color: 0x020617,
-      map: oledTex,
-      emissiveMap: oledTex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 1.65,
-      roughness: 0.88,
-      metalness: 0.0,
-      envMapIntensity: 0.05,
-    })
-  );
-  screenMesh.position.set(0, -1, 1.55);
-  screenMesh.userData.isStatusLed = true;
-  oledGroup.add(screenMesh);
-
-  const bezel = new THREE.Mesh(
-    new THREE.BoxGeometry(33, 21, 0.8),
-    new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.15 })
-  );
-  bezel.position.set(0, -1, 1.1);
-  oledGroup.add(bezel);
-
-  tagPart(oledGroup, 'oled', partGroups);
-  g.add(oledGroup);
-
-  // 5. Audio Group: INMP441 (front pinhole) + 2828 Speaker (inside roof pod) + MAX98357A (adjacent shelf)
-  const audioGroup = new THREE.Group();
-
-  const mic = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 2.2, 20), purplePcb);
-  mic.rotation.x = Math.PI / 2;
-  mic.position.set(layout.inmp441.x, layout.inmp441.y, layout.inmp441.z - 2.6);
-  audioGroup.add(mic);
-  const micHole = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 12), silver);
-  micHole.rotation.x = Math.PI / 2;
-  micHole.position.set(layout.inmp441.x, layout.inmp441.y, layout.inmp441.z - 2.2);
-  audioGroup.add(micHole);
-
-  // 2828 Speaker facing +Y inside sealed 32×32×16mm roof pod (seated flush on podFloor at pod.y - 6.0)
-  const spkBox = new THREE.Mesh(new THREE.BoxGeometry(28, 9.5, 28), speakerMat);
-  spkBox.position.set(layout.speaker.x, layout.speaker.y - 1.25, layout.speaker.z);
-  audioGroup.add(spkBox);
-  const spkCone = new THREE.Mesh(
-    new THREE.CylinderGeometry(10, 8, 1.5, 20),
-    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.4 })
-  );
-  spkCone.position.set(layout.speaker.x, layout.speaker.y + 4.25, layout.speaker.z);
-  audioGroup.add(spkCone);
-
-  // MAX98357A I2S Amp mounted flat and flush on adjacent shelf (shelf top at layout.amp.y - 2.80)
-  const amp = new THREE.Mesh(new THREE.BoxGeometry(19, 2.5, 18), purplePcb);
-  amp.position.set(layout.amp.x, layout.amp.y - 1.55, layout.amp.z);
-  audioGroup.add(amp);
-  const ampChip = new THREE.Mesh(new THREE.BoxGeometry(5, 1.5, 5), speakerMat);
-  ampChip.position.set(layout.amp.x, layout.amp.y + 0.45, layout.amp.z);
-  audioGroup.add(ampChip);
-
-  tagPart(audioGroup, 'audio', partGroups);
-  g.add(audioGroup);
 
   function updateOLED(mood, text, blink, animPhase = 0) {
     octx.fillStyle = '#020617';
@@ -891,6 +748,146 @@ export function createOLEDAndAudioHead(layout, dims, partGroups) {
 
     oledTex.needsUpdate = true;
   }
+
+  return { oledTex, updateOLED };
+}
+
+function createOLEDAndAudioHead(layout, dims, partGroups) {
+  const g = new THREE.Group();
+  const darkHousing = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.12 });
+  const podWallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.2 });
+  const bluePcb = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.4 });
+  const purplePcb = new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.45 });
+  const speakerMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
+
+  // 1. Structural Visor Carrier Bracket anchored to Deck 2 (zero floating meshes)
+  const chassisBrackets = new THREE.Group();
+  const visorPillarH = Math.max(8, layout.oled.y - dims.midTrayY);
+  const micPillarH = Math.max(visorPillarH, layout.inmp441.y - 4.5 - dims.midTrayY);
+  for (const sx of [-19, 19]) {
+    const pH = sx < 0 ? micPillarH : visorPillarH;
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(3.2, pH, 6), darkHousing);
+    pillar.position.set(sx, dims.midTrayY + pH / 2, layout.oled.z - 5);
+    chassisBrackets.add(pillar);
+  }
+  const visorCrossbar = new THREE.Mesh(new THREE.BoxGeometry(42, 4, 6), darkHousing);
+  visorCrossbar.position.set(0, dims.midTrayY + 2, layout.oled.z - 5);
+  chassisBrackets.add(visorCrossbar);
+
+  // 2. Isolated Front-Upper-Left Pinhole Bracket for INMP441
+  const micArmSpan = Math.abs(layout.inmp441.x - -19);
+  const micArm = new THREE.Mesh(new THREE.BoxGeometry(micArmSpan + 4, 3, 4), darkHousing);
+  micArm.position.set((-19 + layout.inmp441.x) / 2, layout.inmp441.y - 6, layout.inmp441.z - 5.2);
+  chassisBrackets.add(micArm);
+  const micCollar = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 2.5), darkHousing);
+  micCollar.position.set(layout.inmp441.x, layout.inmp441.y, layout.inmp441.z - 4.8);
+  chassisBrackets.add(micCollar);
+
+  // 3. Sealed Top-Roof Acoustic Pod (32×32×16 mm) + Adjacent MAX98357A Shelf + Deck 2 Support Struts
+  const pod = layout.acousticPod;
+  const podBottomY = pod.y - pod.bbox.h / 2;
+  const podFloor = new THREE.Mesh(new THREE.BoxGeometry(pod.bbox.w, 2, pod.bbox.l), podWallMat);
+  podFloor.position.set(pod.x, podBottomY + 1, pod.z);
+  chassisBrackets.add(podFloor);
+
+  for (const sx of [-pod.bbox.w / 2 + 1, pod.bbox.w / 2 - 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(2, pod.bbox.h, pod.bbox.l), podWallMat);
+    wall.position.set(pod.x + sx, pod.y, pod.z);
+    chassisBrackets.add(wall);
+  }
+  for (const sz of [-pod.bbox.l / 2 + 1, pod.bbox.l / 2 - 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(pod.bbox.w - 4, pod.bbox.h, 2), podWallMat);
+    wall.position.set(pod.x, pod.y, pod.z + sz);
+    chassisBrackets.add(wall);
+  }
+
+  // Adjacent Amp Mounting Shelf extending from acoustic pod rear (-4mm) to amp rear (-24mm)
+  const ampShelf = new THREE.Mesh(new THREE.BoxGeometry(22, 2.2, 22), darkHousing);
+  ampShelf.position.set(layout.amp.x, layout.amp.y - layout.amp.bbox.h / 2 + 1.1, layout.amp.z + 1);
+  chassisBrackets.add(ampShelf);
+
+  // Twin central aisle vertical struts connecting acoustic pod floor down to Deck 2 (between ESP32 & S3)
+  const strutH = Math.max(8, podBottomY - dims.midTrayY);
+  for (const sx of [-9, 9]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(2.5, strutH, 4), darkHousing);
+    strut.position.set(sx, dims.midTrayY + strutH / 2, pod.z - 8);
+    chassisBrackets.add(strut);
+  }
+
+  tagPart(chassisBrackets, 'chassis', partGroups);
+  g.add(chassisBrackets);
+
+  // 4. OLED 1.3" Assembly (10° upward canted pivot at layout.oled)
+  const oledGroup = new THREE.Group();
+  oledGroup.position.set(layout.oled.x, layout.oled.y, layout.oled.z);
+  oledGroup.rotation.x = layout.oled.rotX;
+
+  const oledPcb = new THREE.Mesh(new THREE.BoxGeometry(35.4, 34, 2.2), bluePcb);
+  oledGroup.add(oledPcb);
+
+  const { oledTex, updateOLED } = createOledFace();
+
+  const screenMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(31, 18),
+    new THREE.MeshStandardMaterial({
+      color: 0x020617,
+      map: oledTex,
+      emissiveMap: oledTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 1.65,
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.05,
+    })
+  );
+  screenMesh.position.set(0, -1, 1.55);
+  screenMesh.userData.isStatusLed = true;
+  oledGroup.add(screenMesh);
+
+  const bezel = new THREE.Mesh(
+    new THREE.BoxGeometry(33, 21, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.15 })
+  );
+  bezel.position.set(0, -1, 1.1);
+  oledGroup.add(bezel);
+
+  tagPart(oledGroup, 'oled', partGroups);
+  g.add(oledGroup);
+
+  // 5. Audio Group: INMP441 (front pinhole) + 2828 Speaker (inside roof pod) + MAX98357A (adjacent shelf)
+  const audioGroup = new THREE.Group();
+
+  const mic = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 2.2, 20), purplePcb);
+  mic.rotation.x = Math.PI / 2;
+  mic.position.set(layout.inmp441.x, layout.inmp441.y, layout.inmp441.z - 2.6);
+  audioGroup.add(mic);
+  const micHole = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 12), silver);
+  micHole.rotation.x = Math.PI / 2;
+  micHole.position.set(layout.inmp441.x, layout.inmp441.y, layout.inmp441.z - 2.2);
+  audioGroup.add(micHole);
+
+  // 2828 Speaker facing +Y inside sealed 32×32×16mm roof pod (seated flush on podFloor at pod.y - 6.0)
+  const spkBox = new THREE.Mesh(new THREE.BoxGeometry(28, 9.5, 28), speakerMat);
+  spkBox.position.set(layout.speaker.x, layout.speaker.y - 1.25, layout.speaker.z);
+  audioGroup.add(spkBox);
+  const spkCone = new THREE.Mesh(
+    new THREE.CylinderGeometry(10, 8, 1.5, 20),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.4 })
+  );
+  spkCone.position.set(layout.speaker.x, layout.speaker.y + 4.25, layout.speaker.z);
+  audioGroup.add(spkCone);
+
+  // MAX98357A I2S Amp mounted flat and flush on adjacent shelf (shelf top at layout.amp.y - 2.80)
+  const amp = new THREE.Mesh(new THREE.BoxGeometry(19, 2.5, 18), purplePcb);
+  amp.position.set(layout.amp.x, layout.amp.y - 1.55, layout.amp.z);
+  audioGroup.add(amp);
+  const ampChip = new THREE.Mesh(new THREE.BoxGeometry(5, 1.5, 5), speakerMat);
+  ampChip.position.set(layout.amp.x, layout.amp.y + 0.45, layout.amp.z);
+  audioGroup.add(ampChip);
+
+  tagPart(audioGroup, 'audio', partGroups);
+  g.add(audioGroup);
 
   updateOLED('happy', 'XIAOZHI SẴN SÀNG', false, 0);
   return { headGroup: g, updateOLED };

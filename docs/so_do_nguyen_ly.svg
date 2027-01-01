@@ -1,0 +1,424 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1130" role="img" aria-label="Sơ đồ nguyên lý nối dây robot Ø48">
+<style>
+text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
+.h1{font-size:25px;font-weight:700}.h2{font-size:14px;fill:#475569}
+.t{font-size:15px;font-weight:700}.s{font-size:12px;fill:#475569}.p{font-size:12px;font-weight:600}.nc{font-size:11px;fill:#64748b}
+.f{font-size:12px;font-weight:700}.n{font-size:13px}
+.net polyline,.net path{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.net .hit{stroke:transparent;stroke-width:16}
+.net,[data-part]{cursor:pointer}.net{transition:opacity .12s}
+.sel .net:not(.on){opacity:.14}.sel .net.on polyline:not(.hit),.sel .net.on path{stroke-width:4}
+</style>
+<rect width="1680" height="1130" fill="#fff"/>
+<text x="40" y="48" class="h1" text-anchor="start">SƠ ĐỒ NGUYÊN LÝ NỐI DÂY</text>
+<text x="40" y="74" class="h2" text-anchor="start">Robot Mecanum Ø48 · motor N20 · 58 sợi dây</text>
+<path d="M40 108H1640" stroke="#cbd5e1"/>
+<rect x="40" y="97" width="55.5" height="22" fill="#fff"/>
+<text x="40" y="113" class="f" text-anchor="start">NGUỒN</text>
+<path d="M40 352H1640" stroke="#cbd5e1"/>
+<rect x="40" y="341" width="150.5" height="22" fill="#fff"/>
+<text x="40" y="357" class="f" text-anchor="start">MẠCH ĐIỀU KHIỂN</text>
+<text x="1290" y="137" class="n" text-anchor="start">1.</text>
+<text x="1310" y="137" class="n" text-anchor="start">Các cờ cùng tên là cùng một mạch (GND nối chung</text>
+<text x="1310" y="153" class="n" text-anchor="start">toàn xe).</text>
+<text x="1290" y="177" class="n" text-anchor="start">2.</text>
+<text x="1310" y="177" class="n" text-anchor="start">Chỉnh MP1584EN ra 5.3 V trước khi nối tải; diode</text>
+<text x="1310" y="193" class="n" text-anchor="start">SS34 giảm còn khoảng 5 V.</text>
+<text x="1290" y="217" class="n" text-anchor="start">3.</text>
+<text x="1310" y="217" class="n" text-anchor="start">Tắt công tắc trước khi cắm USB để nạp chương trình.</text>
+<text x="1290" y="257" class="n" text-anchor="start">4.</text>
+<text x="1310" y="257" class="n" text-anchor="start">Chỉ sạc bằng bộ sạc 8.4 V CC/CV cho pin 2S, sạc khi</text>
+<text x="1310" y="273" class="n" text-anchor="start">tắt công tắc.</text>
+<text x="1290" y="297" class="n" text-anchor="start">5.</text>
+<text x="1310" y="297" class="n" text-anchor="start">Nên hàn tụ gốm 100 nF ngang hai cực mỗi motor để</text>
+<text x="1310" y="313" class="n" text-anchor="start">giảm nhiễu.</text>
+<g data-part="bat"><rect x="40" y="145" width="170" height="120" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="125" y="204" class="t" text-anchor="middle">PIN LiPo 2S</text>
+<text x="125" y="221" class="s" text-anchor="middle">2 × 803040 · 7.4 V</text>
+</g>
+<g data-part="bms"><rect x="320" y="145" width="150" height="120" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="395" y="204" class="t" text-anchor="middle">BMS 2S</text>
+<text x="395" y="221" class="s" text-anchor="middle">8.4 V · 5 A</text>
+</g>
+<g data-part="sw"><rect x="650" y="145" width="120" height="60" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="710" y="180" class="t" text-anchor="middle">CÔNG TẮC</text>
+</g>
+<g data-part="jack"><rect x="650" y="240" width="120" height="76" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="710" y="277" class="t" text-anchor="middle">SẠC 8.4 V</text>
+<text x="710" y="294" class="s" text-anchor="middle">CC/CV 2S</text>
+</g>
+<g data-part="buck"><rect x="940" y="145" width="180" height="90" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="1030" y="189" class="t" text-anchor="middle">MP1584EN</text>
+<text x="1030" y="206" class="s" text-anchor="middle">hạ áp, chỉnh 5.3 V</text>
+</g>
+<g data-part="mic"><rect x="210" y="400" width="160" height="110" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="290" y="454" class="t" text-anchor="middle">INMP441</text>
+<text x="290" y="471" class="s" text-anchor="middle">micro I2S</text>
+</g>
+<g data-part="oled"><rect x="210" y="610" width="160" height="84" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="290" y="651" class="t" text-anchor="middle">OLED 0.96&quot;</text>
+<text x="290" y="668" class="s" text-anchor="middle">I2C 0x3C</text>
+</g>
+<g data-part="amp"><rect x="170" y="795" width="200" height="110" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="270" y="849" class="t" text-anchor="middle">MAX98357A</text>
+<text x="270" y="866" class="s" text-anchor="middle">ampli I2S 3 W</text>
+<text x="270" y="883" class="nc" text-anchor="middle">SD, GAIN để hở</text>
+</g>
+<g data-part="spk"><rect x="30" y="808" width="90" height="84" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="75" y="849" class="t" text-anchor="middle">LOA</text>
+<text x="75" y="866" class="s" text-anchor="middle">8 Ω 2 W</text>
+</g>
+<g data-part="xiao"><rect x="490" y="400" width="200" height="505" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="590" y="744" class="t" text-anchor="middle">XIAO ESP32S3</text>
+<text x="590" y="761" class="s" text-anchor="middle">Xiaozhi AI</text>
+<text x="590" y="778" class="nc" text-anchor="middle">D2 để hở</text>
+</g>
+<g data-part="ant"><rect x="760" y="408" width="100" height="44" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="810" y="435" class="t" text-anchor="middle">ĂNG-TEN</text>
+</g>
+<g data-part="tof"><rect x="490" y="970" width="200" height="120" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="590" y="1017" class="t" text-anchor="middle">VL53L0X</text>
+<text x="590" y="1034" class="s" text-anchor="middle">đo khoảng cách</text>
+<text x="590" y="1051" class="nc" text-anchor="middle">GPIO1, XSHUT để hở</text>
+</g>
+<g data-part="s3zero"><rect x="920" y="400" width="180" height="690" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="1010" y="744" class="t" text-anchor="middle">ESP32-S3-ZERO</text>
+<text x="1010" y="761" class="s" text-anchor="middle">lái xe, tay cầm Xbox</text>
+<text x="1010" y="778" class="nc" text-anchor="middle">GP3, TX, RX để hở</text>
+</g>
+<g data-part="drvR"><rect x="1230" y="400" width="170" height="170" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="1315" y="484" class="t" text-anchor="middle">DRV8833</text>
+<text x="1315" y="501" class="s" text-anchor="middle">bên phải xe</text>
+<text x="1315" y="518" class="nc" text-anchor="middle">ULT để hở</text>
+</g>
+<g data-part="drvL"><rect x="1230" y="760" width="170" height="170" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<text x="1315" y="844" class="t" text-anchor="middle">DRV8833</text>
+<text x="1315" y="861" class="s" text-anchor="middle">bên trái xe</text>
+<text x="1315" y="878" class="nc" text-anchor="middle">ULT để hở</text>
+</g>
+<g data-part="mFR"><rect x="1510" y="414" width="140" height="62" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<circle cx="1560" cy="445" r="15" fill="#fff" stroke="#1e293b" stroke-width="1.6"/>
+<text x="1560" y="450" class="t" text-anchor="middle">M</text>
+<text x="1613" y="442" class="p" text-anchor="middle">TRƯỚC</text>
+<text x="1613" y="458" class="p" text-anchor="middle">PHẢI</text>
+</g>
+<g data-part="mRR"><rect x="1510" y="494" width="140" height="62" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<circle cx="1560" cy="525" r="15" fill="#fff" stroke="#1e293b" stroke-width="1.6"/>
+<text x="1560" y="530" class="t" text-anchor="middle">M</text>
+<text x="1613" y="522" class="p" text-anchor="middle">SAU</text>
+<text x="1613" y="538" class="p" text-anchor="middle">PHẢI</text>
+</g>
+<g data-part="mFL"><rect x="1510" y="774" width="140" height="62" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<circle cx="1560" cy="805" r="15" fill="#fff" stroke="#1e293b" stroke-width="1.6"/>
+<text x="1560" y="810" class="t" text-anchor="middle">M</text>
+<text x="1613" y="802" class="p" text-anchor="middle">TRƯỚC</text>
+<text x="1613" y="818" class="p" text-anchor="middle">TRÁI</text>
+</g>
+<g data-part="mRL"><rect x="1510" y="854" width="140" height="62" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>
+<circle cx="1560" cy="885" r="15" fill="#fff" stroke="#1e293b" stroke-width="1.6"/>
+<text x="1560" y="890" class="t" text-anchor="middle">M</text>
+<text x="1613" y="882" class="p" text-anchor="middle">SAU</text>
+<text x="1613" y="898" class="p" text-anchor="middle">TRÁI</text>
+</g>
+<g class="net" data-net="CELL-" data-wire="1"><title>Cực âm pin</title><polyline class="hit" points="210,235 320,235"/><polyline points="210,235 320,235" stroke="#475569"/>
+</g>
+<g class="net" data-net="CELLM" data-wire="2"><title>Điểm giữa 2 pin</title><polyline class="hit" points="210,205 320,205"/><polyline points="210,205 320,205" stroke="#a45f27"/>
+</g>
+<g class="net" data-net="CELL+" data-wire="3"><title>Cực dương pin</title><polyline class="hit" points="210,175 320,175"/><polyline points="210,175 320,175" stroke="#b15151"/>
+</g>
+<g class="net" data-net="VPACK" data-wire="4"><title>8.4 V sau BMS</title><polyline class="hit" points="470,175 650,175"/><polyline points="470,175 650,175" stroke="#dc3e3e"/>
+</g>
+<g class="net" data-net="VPACK" data-wire="5"><title>8.4 V sau BMS</title><polyline class="hit" points="650,262 570,262 570,175"/><polyline points="650,262 570,262 570,175" stroke="#dc3e3e"/>
+<circle cx="570" cy="175" r="4.5" fill="#dc3e3e"/>
+</g>
+<g class="net" data-net="VBAT" data-wire="7"><title>8.4 V sau công tắc</title><polyline class="hit" points="770,175 940,175"/><polyline points="770,175 940,175" stroke="#dc2626"/>
+<circle cx="855" cy="175" r="4.5" fill="#dc2626"/>
+</g>
+<g class="net" data-net="R_IN1" data-wire="28"><title>PWM R IN1</title><polyline class="hit" points="1100,440 1230,440"/><polyline points="1100,440 1230,440" stroke="#1b9e4b"/>
+</g>
+<g class="net" data-net="R_IN2" data-wire="29"><title>PWM R IN2</title><polyline class="hit" points="1100,465 1230,465"/><polyline points="1100,465 1230,465" stroke="#319254"/>
+</g>
+<g class="net" data-net="R_IN3" data-wire="30"><title>PWM R IN3</title><polyline class="hit" points="1100,490 1230,490"/><polyline points="1100,490 1230,490" stroke="#16a149"/>
+</g>
+<g class="net" data-net="R_IN4" data-wire="31"><title>PWM R IN4</title><polyline class="hit" points="1100,515 1230,515"/><polyline points="1100,515 1230,515" stroke="#49835e"/>
+</g>
+<g class="net" data-net="L_IN1" data-wire="32"><title>PWM L IN1</title><polyline class="hit" points="1100,800 1230,800"/><polyline points="1100,800 1230,800" stroke="#119889"/>
+</g>
+<g class="net" data-net="L_IN2" data-wire="33"><title>PWM L IN2</title><polyline class="hit" points="1100,825 1230,825"/><polyline points="1100,825 1230,825" stroke="#1f9283"/>
+</g>
+<g class="net" data-net="L_IN3" data-wire="34"><title>PWM L IN3</title><polyline class="hit" points="1100,850 1230,850"/><polyline points="1100,850 1230,850" stroke="#0d9488"/>
+</g>
+<g class="net" data-net="L_IN4" data-wire="35"><title>PWM L IN4</title><polyline class="hit" points="1100,875 1230,875"/><polyline points="1100,875 1230,875" stroke="#36877b"/>
+</g>
+<g class="net" data-net="FR_A" data-wire="36"><title>Motor FR dây 1</title><polyline class="hit" points="1400,430 1510,430"/><polyline points="1400,430 1510,430" stroke="#8b710c"/>
+</g>
+<g class="net" data-net="FR_B" data-wire="37"><title>Motor FR dây 2</title><polyline class="hit" points="1400,460 1510,460"/><polyline points="1400,460 1510,460" stroke="#716d6a"/>
+</g>
+<g class="net" data-net="RR_A" data-wire="38"><title>Motor RR dây 1</title><polyline class="hit" points="1400,510 1510,510"/><polyline points="1400,510 1510,510" stroke="#916f05"/>
+</g>
+<g class="net" data-net="RR_B" data-wire="39"><title>Motor RR dây 2</title><polyline class="hit" points="1400,540 1510,540"/><polyline points="1400,540 1510,540" stroke="#716d6a"/>
+</g>
+<g class="net" data-net="FL_A" data-wire="40"><title>Motor FL dây 1</title><polyline class="hit" points="1400,790 1510,790"/><polyline points="1400,790 1510,790" stroke="#817224"/>
+</g>
+<g class="net" data-net="FL_B" data-wire="41"><title>Motor FL dây 2</title><polyline class="hit" points="1400,820 1510,820"/><polyline points="1400,820 1510,820" stroke="#716d6a"/>
+</g>
+<g class="net" data-net="RL_A" data-wire="42"><title>Motor RL dây 1</title><polyline class="hit" points="1400,870 1510,870"/><polyline points="1400,870 1510,870" stroke="#9b6a03"/>
+</g>
+<g class="net" data-net="RL_B" data-wire="43"><title>Motor RL dây 2</title><polyline class="hit" points="1400,900 1510,900"/><polyline points="1400,900 1510,900" stroke="#716d6a"/>
+</g>
+<g class="net" data-net="TOF_SDA" data-wire="44"><title>I2C SDA (cảm biến)</title><polyline class="hit" points="920,1020 690,1020"/><polyline points="920,1020 690,1020" stroke="#2785af"/>
+</g>
+<g class="net" data-net="TOF_SCL" data-wire="45"><title>I2C SCL (cảm biến)</title><polyline class="hit" points="920,1045 690,1045"/><polyline points="920,1045 690,1045" stroke="#0c8ec9"/>
+</g>
+<g class="net" data-net="UART_A" data-wire="46"><title>UART: S3-Zero → XIAO</title><polyline class="hit" points="920,500 690,500"/><polyline points="920,500 690,500" stroke="#5e841f"/>
+</g>
+<g class="net" data-net="UART_B" data-wire="47"><title>UART: XIAO → S3-Zero</title><polyline class="hit" points="690,525 920,525"/><polyline points="690,525 920,525" stroke="#598a0f"/>
+</g>
+<g class="net" data-net="OLED_SDA" data-wire="48"><title>I2C SDA (màn hình)</title><polyline class="hit" points="490,640 370,640"/><polyline points="490,640 370,640" stroke="#4576b2"/>
+</g>
+<g class="net" data-net="OLED_SCL" data-wire="49"><title>I2C SCL (màn hình)</title><polyline class="hit" points="490,665 370,665"/><polyline points="490,665 370,665" stroke="#3575de"/>
+</g>
+<g class="net" data-net="MIC_WS" data-wire="50"><title>Mic WS</title><polyline class="hit" points="490,430 370,430"/><polyline points="490,430 370,430" stroke="#8159a9"/>
+</g>
+<g class="net" data-net="MIC_SCK" data-wire="51"><title>Mic SCK</title><polyline class="hit" points="490,455 370,455"/><polyline points="490,455 370,455" stroke="#9049d4"/>
+</g>
+<g class="net" data-net="MIC_SD" data-wire="52"><title>Mic SD</title><polyline class="hit" points="490,480 370,480"/><polyline points="490,480 370,480" stroke="#77638c"/>
+</g>
+<g class="net" data-net="SPK_DIN" data-wire="53"><title>Ampli DIN</title><polyline class="hit" points="490,825 370,825"/><polyline points="490,825 370,825" stroke="#5f67b7"/>
+</g>
+<g class="net" data-net="SPK_BCLK" data-wire="54"><title>Ampli BCLK</title><polyline class="hit" points="490,850 370,850"/><polyline points="490,850 370,850" stroke="#5d60e3"/>
+</g>
+<g class="net" data-net="SPK_LRC" data-wire="55"><title>Ampli LRC</title><polyline class="hit" points="490,875 370,875"/><polyline points="490,875 370,875" stroke="#636c97"/>
+</g>
+<g class="net" data-net="SPK+" data-wire="56"><title>Loa +</title><polyline class="hit" points="170,835 120,835"/><polyline points="170,835 120,835" stroke="#915e64"/>
+</g>
+<g class="net" data-net="SPK-" data-wire="57"><title>Loa −</title><polyline class="hit" points="170,865 120,865"/><polyline points="170,865 120,865" stroke="#696f75"/>
+</g>
+<g class="net" data-net="ANT" data-wire="58"><title>Dây ăng-ten (kèm theo XIAO)</title><polyline class="hit" points="690,430 760,430"/><polyline points="690,430 760,430" stroke="#656f7d"/>
+</g>
+<g class="net" data-net="GND" data-ref="jack.-"><title>GND (mát chung)</title><polyline class="hit" points="650,290 628,290"/><polyline points="650,290 628,290" stroke="#1e293b"/><path d="M628 290v10" stroke="#1e293b"/><path d="M617 300h22M621 305h14M625 310h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="bms.P-"><title>GND (mát chung)</title><polyline class="hit" points="470,235 492,235"/><polyline points="470,235 492,235" stroke="#1e293b"/><path d="M492 235v10" stroke="#1e293b"/><path d="M481 245h22M485 250h14M489 255h6" stroke="#1e293b"/></g>
+<g class="net" data-net="VBAT" data-ref="sw.2"><title>8.4 V sau công tắc</title><polyline class="hit" points="855,175 855,153"/><polyline points="855,175 855,153" stroke="#dc2626"/><path d="M841 153h28" stroke="#dc2626"/><text x="855" y="147" class="f" text-anchor="middle" style="fill:#dc2626">VBAT 7.4 V</text></g>
+<g class="net" data-net="VBAT" data-ref="drvR.VCC"><title>8.4 V sau công tắc</title><polyline class="hit" points="1265,400 1265,378"/><polyline points="1265,400 1265,378" stroke="#dc2626"/><path d="M1251 378h28" stroke="#dc2626"/><text x="1265" y="372" class="f" text-anchor="middle" style="fill:#dc2626">VBAT 7.4 V</text></g>
+<g class="net" data-net="VBAT" data-ref="drvL.VCC"><title>8.4 V sau công tắc</title><polyline class="hit" points="1265,760 1265,738"/><polyline points="1265,760 1265,738" stroke="#dc2626"/><path d="M1251 738h28" stroke="#dc2626"/><text x="1265" y="732" class="f" text-anchor="middle" style="fill:#dc2626">VBAT 7.4 V</text></g>
+<g class="net" data-net="GND" data-ref="buck.IN-"><title>GND (mát chung)</title><polyline class="hit" points="975,235 975,257"/><polyline points="975,235 975,257" stroke="#1e293b"/><path d="M964 257h22M968 262h14M972 267h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="drvR.GND"><title>GND (mát chung)</title><polyline class="hit" points="1315,570 1315,592"/><polyline points="1315,570 1315,592" stroke="#1e293b"/><path d="M1304 592h22M1308 597h14M1312 602h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="drvL.GND"><title>GND (mát chung)</title><polyline class="hit" points="1315,930 1315,952"/><polyline points="1315,930 1315,952" stroke="#1e293b"/><path d="M1304 952h22M1308 957h14M1312 962h6" stroke="#1e293b"/></g>
+<g class="net" data-net="5V" data-ref="buck.5V"><title>5 V</title><polyline points="1120,175 1144,175" stroke="#a06707"/><path d="M1144 166v18l16 -9zM1160 166v18M1160 175h26v-22M1172 153h28" stroke="#a06707"/><text x="1152" y="201" class="s" text-anchor="middle">SS34</text><text x="1186" y="147" class="f" text-anchor="middle" style="fill:#a06707">5 V</text></g>
+<g class="net" data-net="5V" data-ref="xiao.5V"><title>5 V</title><polyline class="hit" points="540,400 540,378"/><polyline points="540,400 540,378" stroke="#a06707"/><path d="M526 378h28" stroke="#a06707"/><text x="540" y="372" class="f" text-anchor="middle" style="fill:#a06707">5 V</text></g>
+<g class="net" data-net="5V" data-ref="s3zero.5V"><title>5 V</title><polyline class="hit" points="960,400 960,378"/><polyline points="960,400 960,378" stroke="#a06707"/><path d="M946 378h28" stroke="#a06707"/><text x="960" y="372" class="f" text-anchor="middle" style="fill:#a06707">5 V</text></g>
+<g class="net" data-net="5V" data-ref="amp.VIN"><title>5 V</title><polyline class="hit" points="290,795 290,773"/><polyline points="290,795 290,773" stroke="#a06707"/><path d="M276 773h28" stroke="#a06707"/><text x="290" y="767" class="f" text-anchor="middle" style="fill:#a06707">5 V</text></g>
+<g class="net" data-net="GND" data-ref="buck.OUT-"><title>GND (mát chung)</title><polyline class="hit" points="1085,235 1085,257"/><polyline points="1085,235 1085,257" stroke="#1e293b"/><path d="M1074 257h22M1078 262h14M1082 267h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="xiao.GND"><title>GND (mát chung)</title><polyline class="hit" points="590,905 590,927"/><polyline points="590,905 590,927" stroke="#1e293b"/><path d="M579 927h22M583 932h14M587 937h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="s3zero.GND"><title>GND (mát chung)</title><polyline class="hit" points="1010,1090 1010,1112"/><polyline points="1010,1090 1010,1112" stroke="#1e293b"/><path d="M999 1112h22M1003 1117h14M1007 1122h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="amp.GND"><title>GND (mát chung)</title><polyline class="hit" points="290,905 290,927"/><polyline points="290,905 290,927" stroke="#1e293b"/><path d="M279 927h22M283 932h14M287 937h6" stroke="#1e293b"/></g>
+<g class="net" data-net="3V3_AI" data-ref="xiao.3V3"><title>3.3 V từ XIAO</title><polyline class="hit" points="640,400 640,378"/><polyline points="640,400 640,378" stroke="#a74e7c"/><path d="M626 378h28" stroke="#a74e7c"/><text x="640" y="372" class="f" text-anchor="middle" style="fill:#a74e7c">3.3 V (XIAO)</text></g>
+<g class="net" data-net="3V3_AI" data-ref="oled.VCC"><title>3.3 V từ XIAO</title><polyline class="hit" points="290,610 290,588"/><polyline points="290,610 290,588" stroke="#a74e7c"/><path d="M276 588h28" stroke="#a74e7c"/><text x="290" y="582" class="f" text-anchor="middle" style="fill:#a74e7c">3.3 V (XIAO)</text></g>
+<g class="net" data-net="3V3_AI" data-ref="mic.VDD"><title>3.3 V từ XIAO</title><polyline class="hit" points="290,400 290,378"/><polyline points="290,400 290,378" stroke="#a74e7c"/><path d="M276 378h28" stroke="#a74e7c"/><text x="290" y="372" class="f" text-anchor="middle" style="fill:#a74e7c">3.3 V (XIAO)</text></g>
+<g class="net" data-net="GND" data-ref="mic.GND"><title>GND (mát chung)</title><polyline class="hit" points="330,510 330,532"/><polyline points="330,510 330,532" stroke="#1e293b"/><path d="M319 532h22M323 537h14M327 542h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="oled.GND"><title>GND (mát chung)</title><polyline class="hit" points="290,694 290,716"/><polyline points="290,694 290,716" stroke="#1e293b"/><path d="M279 716h22M283 721h14M287 726h6" stroke="#1e293b"/></g>
+<g class="net" data-net="GND" data-ref="mic.L/R"><title>GND (mát chung)</title><polyline class="hit" points="250,510 250,532"/><polyline points="250,510 250,532" stroke="#1e293b"/><path d="M239 532h22M243 537h14M247 542h6" stroke="#1e293b"/></g>
+<g class="net" data-net="3V3_DRV" data-ref="s3zero.3V3"><title>3.3 V từ S3-Zero</title><polyline class="hit" points="1060,400 1060,378"/><polyline points="1060,400 1060,378" stroke="#974fa2"/><path d="M1046 378h28" stroke="#974fa2"/><text x="1060" y="372" class="f" text-anchor="middle" style="fill:#974fa2">3.3 V (Zero)</text></g>
+<g class="net" data-net="3V3_DRV" data-ref="tof.VIN"><title>3.3 V từ S3-Zero</title><polyline class="hit" points="640,970 640,948"/><polyline points="640,970 640,948" stroke="#974fa2"/><path d="M626 948h28" stroke="#974fa2"/><text x="640" y="942" class="f" text-anchor="middle" style="fill:#974fa2">3.3 V (Zero)</text></g>
+<g class="net" data-net="GND" data-ref="tof.GND"><title>GND (mát chung)</title><polyline class="hit" points="540,1090 540,1112"/><polyline points="540,1090 540,1112" stroke="#1e293b"/><path d="M529 1112h22M533 1117h14M537 1122h6" stroke="#1e293b"/></g>
+<g class="net" data-net="3V3_DRV" data-ref="drvR.EEP"><title>3.3 V từ S3-Zero</title><polyline class="hit" points="1365,400 1365,378"/><polyline points="1365,400 1365,378" stroke="#974fa2"/><path d="M1351 378h28" stroke="#974fa2"/><text x="1365" y="372" class="f" text-anchor="middle" style="fill:#974fa2">3.3 V (Zero)</text></g>
+<g class="net" data-net="3V3_DRV" data-ref="drvL.EEP"><title>3.3 V từ S3-Zero</title><polyline class="hit" points="1365,760 1365,738"/><polyline points="1365,760 1365,738" stroke="#974fa2"/><path d="M1351 738h28" stroke="#974fa2"/><text x="1365" y="732" class="f" text-anchor="middle" style="fill:#974fa2">3.3 V (Zero)</text></g>
+<circle cx="210" cy="175" r="2.6" fill="#1e293b"/>
+<text x="203" y="179" class="p" text-anchor="end">B+</text>
+<circle cx="210" cy="205" r="2.6" fill="#1e293b"/>
+<text x="203" y="209" class="p" text-anchor="end">BM</text>
+<circle cx="210" cy="235" r="2.6" fill="#1e293b"/>
+<text x="203" y="239" class="p" text-anchor="end">B-</text>
+<circle cx="320" cy="175" r="2.6" fill="#1e293b"/>
+<text x="327" y="179" class="p" text-anchor="start">B+</text>
+<circle cx="320" cy="205" r="2.6" fill="#1e293b"/>
+<text x="327" y="209" class="p" text-anchor="start">BM</text>
+<circle cx="320" cy="235" r="2.6" fill="#1e293b"/>
+<text x="327" y="239" class="p" text-anchor="start">B-</text>
+<circle cx="470" cy="175" r="2.6" fill="#1e293b"/>
+<text x="463" y="179" class="p" text-anchor="end">P+</text>
+<circle cx="470" cy="235" r="2.6" fill="#1e293b"/>
+<text x="463" y="239" class="p" text-anchor="end">P-</text>
+<circle cx="650" cy="175" r="2.6" fill="#1e293b"/>
+<text x="657" y="179" class="p" text-anchor="start">1</text>
+<circle cx="770" cy="175" r="2.6" fill="#1e293b"/>
+<text x="763" y="179" class="p" text-anchor="end">2</text>
+<circle cx="650" cy="262" r="2.6" fill="#1e293b"/>
+<text x="657" y="266" class="p" text-anchor="start">+</text>
+<circle cx="650" cy="290" r="2.6" fill="#1e293b"/>
+<text x="657" y="294" class="p" text-anchor="start">-</text>
+<circle cx="940" cy="175" r="2.6" fill="#1e293b"/>
+<text x="947" y="179" class="p" text-anchor="start">IN+</text>
+<circle cx="1120" cy="175" r="2.6" fill="#1e293b"/>
+<text x="1113" y="179" class="p" text-anchor="end">OUT+</text>
+<circle cx="975" cy="235" r="2.6" fill="#1e293b"/>
+<text x="975" y="229" class="p" text-anchor="middle">IN-</text>
+<circle cx="1085" cy="235" r="2.6" fill="#1e293b"/>
+<text x="1085" y="229" class="p" text-anchor="middle">OUT-</text>
+<circle cx="370" cy="430" r="2.6" fill="#1e293b"/>
+<text x="363" y="434" class="p" text-anchor="end">WS</text>
+<circle cx="370" cy="455" r="2.6" fill="#1e293b"/>
+<text x="363" y="459" class="p" text-anchor="end">SCK</text>
+<circle cx="370" cy="480" r="2.6" fill="#1e293b"/>
+<text x="363" y="484" class="p" text-anchor="end">SD</text>
+<circle cx="290" cy="400" r="2.6" fill="#1e293b"/>
+<text x="290" y="415" class="p" text-anchor="middle">VDD</text>
+<circle cx="250" cy="510" r="2.6" fill="#1e293b"/>
+<text x="250" y="504" class="p" text-anchor="middle">L/R</text>
+<circle cx="330" cy="510" r="2.6" fill="#1e293b"/>
+<text x="330" y="504" class="p" text-anchor="middle">GND</text>
+<circle cx="370" cy="640" r="2.6" fill="#1e293b"/>
+<text x="363" y="644" class="p" text-anchor="end">SDA</text>
+<circle cx="370" cy="665" r="2.6" fill="#1e293b"/>
+<text x="363" y="669" class="p" text-anchor="end">SCL</text>
+<circle cx="290" cy="610" r="2.6" fill="#1e293b"/>
+<text x="290" y="625" class="p" text-anchor="middle">VCC</text>
+<circle cx="290" cy="694" r="2.6" fill="#1e293b"/>
+<text x="290" y="688" class="p" text-anchor="middle">GND</text>
+<circle cx="170" cy="835" r="2.6" fill="#1e293b"/>
+<text x="177" y="839" class="p" text-anchor="start">SPK+</text>
+<circle cx="170" cy="865" r="2.6" fill="#1e293b"/>
+<text x="177" y="869" class="p" text-anchor="start">SPK-</text>
+<circle cx="370" cy="825" r="2.6" fill="#1e293b"/>
+<text x="363" y="829" class="p" text-anchor="end">DIN</text>
+<circle cx="370" cy="850" r="2.6" fill="#1e293b"/>
+<text x="363" y="854" class="p" text-anchor="end">BCLK</text>
+<circle cx="370" cy="875" r="2.6" fill="#1e293b"/>
+<text x="363" y="879" class="p" text-anchor="end">LRC</text>
+<circle cx="290" cy="795" r="2.6" fill="#1e293b"/>
+<text x="290" y="810" class="p" text-anchor="middle">VIN</text>
+<circle cx="290" cy="905" r="2.6" fill="#1e293b"/>
+<text x="290" y="899" class="p" text-anchor="middle">GND</text>
+<circle cx="120" cy="835" r="2.6" fill="#1e293b"/>
+<text x="113" y="839" class="p" text-anchor="end">+</text>
+<circle cx="120" cy="865" r="2.6" fill="#1e293b"/>
+<text x="113" y="869" class="p" text-anchor="end">-</text>
+<circle cx="490" cy="430" r="2.6" fill="#1e293b"/>
+<text x="497" y="434" class="p" text-anchor="start">D0 · IO1</text>
+<circle cx="490" cy="455" r="2.6" fill="#1e293b"/>
+<text x="497" y="459" class="p" text-anchor="start">D1 · IO2</text>
+<circle cx="490" cy="480" r="2.6" fill="#1e293b"/>
+<text x="497" y="484" class="p" text-anchor="start">D3 · IO4</text>
+<circle cx="490" cy="640" r="2.6" fill="#1e293b"/>
+<text x="497" y="644" class="p" text-anchor="start">D4 · IO5</text>
+<circle cx="490" cy="665" r="2.6" fill="#1e293b"/>
+<text x="497" y="669" class="p" text-anchor="start">D5 · IO6</text>
+<circle cx="490" cy="825" r="2.6" fill="#1e293b"/>
+<text x="497" y="829" class="p" text-anchor="start">D10 · IO9</text>
+<circle cx="490" cy="850" r="2.6" fill="#1e293b"/>
+<text x="497" y="854" class="p" text-anchor="start">D9 · IO8</text>
+<circle cx="490" cy="875" r="2.6" fill="#1e293b"/>
+<text x="497" y="879" class="p" text-anchor="start">D8 · IO7</text>
+<circle cx="690" cy="430" r="2.6" fill="#1e293b"/>
+<text x="683" y="434" class="p" text-anchor="end">ANT</text>
+<circle cx="690" cy="500" r="2.6" fill="#1e293b"/>
+<text x="683" y="504" class="p" text-anchor="end">D7 · IO44</text>
+<circle cx="690" cy="525" r="2.6" fill="#1e293b"/>
+<text x="683" y="529" class="p" text-anchor="end">D6 · IO43</text>
+<circle cx="540" cy="400" r="2.6" fill="#1e293b"/>
+<text x="540" y="415" class="p" text-anchor="middle">5V</text>
+<circle cx="640" cy="400" r="2.6" fill="#1e293b"/>
+<text x="640" y="415" class="p" text-anchor="middle">3V3</text>
+<circle cx="590" cy="905" r="2.6" fill="#1e293b"/>
+<text x="590" y="899" class="p" text-anchor="middle">GND</text>
+<circle cx="760" cy="430" r="2.6" fill="#1e293b"/>
+<text x="767" y="434" class="p" text-anchor="start"></text>
+<circle cx="690" cy="1020" r="2.6" fill="#1e293b"/>
+<text x="683" y="1024" class="p" text-anchor="end">SDA</text>
+<circle cx="690" cy="1045" r="2.6" fill="#1e293b"/>
+<text x="683" y="1049" class="p" text-anchor="end">SCL</text>
+<circle cx="640" cy="970" r="2.6" fill="#1e293b"/>
+<text x="640" y="985" class="p" text-anchor="middle">VIN</text>
+<circle cx="540" cy="1090" r="2.6" fill="#1e293b"/>
+<text x="540" y="1084" class="p" text-anchor="middle">GND</text>
+<circle cx="920" cy="500" r="2.6" fill="#1e293b"/>
+<text x="927" y="504" class="p" text-anchor="start">GP12</text>
+<circle cx="920" cy="525" r="2.6" fill="#1e293b"/>
+<text x="927" y="529" class="p" text-anchor="start">GP13</text>
+<circle cx="920" cy="1020" r="2.6" fill="#1e293b"/>
+<text x="927" y="1024" class="p" text-anchor="start">GP6</text>
+<circle cx="920" cy="1045" r="2.6" fill="#1e293b"/>
+<text x="927" y="1049" class="p" text-anchor="start">GP11</text>
+<circle cx="1100" cy="440" r="2.6" fill="#1e293b"/>
+<text x="1093" y="444" class="p" text-anchor="end">GP1</text>
+<circle cx="1100" cy="465" r="2.6" fill="#1e293b"/>
+<text x="1093" y="469" class="p" text-anchor="end">GP2</text>
+<circle cx="1100" cy="490" r="2.6" fill="#1e293b"/>
+<text x="1093" y="494" class="p" text-anchor="end">GP4</text>
+<circle cx="1100" cy="515" r="2.6" fill="#1e293b"/>
+<text x="1093" y="519" class="p" text-anchor="end">GP5</text>
+<circle cx="1100" cy="800" r="2.6" fill="#1e293b"/>
+<text x="1093" y="804" class="p" text-anchor="end">GP7</text>
+<circle cx="1100" cy="825" r="2.6" fill="#1e293b"/>
+<text x="1093" y="829" class="p" text-anchor="end">GP8</text>
+<circle cx="1100" cy="850" r="2.6" fill="#1e293b"/>
+<text x="1093" y="854" class="p" text-anchor="end">GP9</text>
+<circle cx="1100" cy="875" r="2.6" fill="#1e293b"/>
+<text x="1093" y="879" class="p" text-anchor="end">GP10</text>
+<circle cx="960" cy="400" r="2.6" fill="#1e293b"/>
+<text x="960" y="415" class="p" text-anchor="middle">5V</text>
+<circle cx="1060" cy="400" r="2.6" fill="#1e293b"/>
+<text x="1060" y="415" class="p" text-anchor="middle">3V3</text>
+<circle cx="1010" cy="1090" r="2.6" fill="#1e293b"/>
+<text x="1010" y="1084" class="p" text-anchor="middle">GND</text>
+<circle cx="1230" cy="440" r="2.6" fill="#1e293b"/>
+<text x="1237" y="444" class="p" text-anchor="start">IN1</text>
+<circle cx="1230" cy="465" r="2.6" fill="#1e293b"/>
+<text x="1237" y="469" class="p" text-anchor="start">IN2</text>
+<circle cx="1230" cy="490" r="2.6" fill="#1e293b"/>
+<text x="1237" y="494" class="p" text-anchor="start">IN3</text>
+<circle cx="1230" cy="515" r="2.6" fill="#1e293b"/>
+<text x="1237" y="519" class="p" text-anchor="start">IN4</text>
+<circle cx="1400" cy="430" r="2.6" fill="#1e293b"/>
+<text x="1393" y="434" class="p" text-anchor="end">OUT1</text>
+<circle cx="1400" cy="460" r="2.6" fill="#1e293b"/>
+<text x="1393" y="464" class="p" text-anchor="end">OUT2</text>
+<circle cx="1400" cy="510" r="2.6" fill="#1e293b"/>
+<text x="1393" y="514" class="p" text-anchor="end">OUT3</text>
+<circle cx="1400" cy="540" r="2.6" fill="#1e293b"/>
+<text x="1393" y="544" class="p" text-anchor="end">OUT4</text>
+<circle cx="1265" cy="400" r="2.6" fill="#1e293b"/>
+<text x="1265" y="415" class="p" text-anchor="middle">VCC</text>
+<circle cx="1365" cy="400" r="2.6" fill="#1e293b"/>
+<text x="1365" y="415" class="p" text-anchor="middle">EEP</text>
+<circle cx="1315" cy="570" r="2.6" fill="#1e293b"/>
+<text x="1315" y="564" class="p" text-anchor="middle">GND</text>
+<circle cx="1230" cy="800" r="2.6" fill="#1e293b"/>
+<text x="1237" y="804" class="p" text-anchor="start">IN1</text>
+<circle cx="1230" cy="825" r="2.6" fill="#1e293b"/>
+<text x="1237" y="829" class="p" text-anchor="start">IN2</text>
+<circle cx="1230" cy="850" r="2.6" fill="#1e293b"/>
+<text x="1237" y="854" class="p" text-anchor="start">IN3</text>
+<circle cx="1230" cy="875" r="2.6" fill="#1e293b"/>
+<text x="1237" y="879" class="p" text-anchor="start">IN4</text>
+<circle cx="1400" cy="790" r="2.6" fill="#1e293b"/>
+<text x="1393" y="794" class="p" text-anchor="end">OUT1</text>
+<circle cx="1400" cy="820" r="2.6" fill="#1e293b"/>
+<text x="1393" y="824" class="p" text-anchor="end">OUT2</text>
+<circle cx="1400" cy="870" r="2.6" fill="#1e293b"/>
+<text x="1393" y="874" class="p" text-anchor="end">OUT3</text>
+<circle cx="1400" cy="900" r="2.6" fill="#1e293b"/>
+<text x="1393" y="904" class="p" text-anchor="end">OUT4</text>
+<circle cx="1265" cy="760" r="2.6" fill="#1e293b"/>
+<text x="1265" y="775" class="p" text-anchor="middle">VCC</text>
+<circle cx="1365" cy="760" r="2.6" fill="#1e293b"/>
+<text x="1365" y="775" class="p" text-anchor="middle">EEP</text>
+<circle cx="1315" cy="930" r="2.6" fill="#1e293b"/>
+<text x="1315" y="924" class="p" text-anchor="middle">GND</text>
+<circle cx="1510" cy="430" r="2.6" fill="#1e293b"/>
+<text x="1517" y="434" class="p" text-anchor="start">M1</text>
+<circle cx="1510" cy="460" r="2.6" fill="#1e293b"/>
+<text x="1517" y="464" class="p" text-anchor="start">M2</text>
+<circle cx="1510" cy="510" r="2.6" fill="#1e293b"/>
+<text x="1517" y="514" class="p" text-anchor="start">M1</text>
+<circle cx="1510" cy="540" r="2.6" fill="#1e293b"/>
+<text x="1517" y="544" class="p" text-anchor="start">M2</text>
+<circle cx="1510" cy="790" r="2.6" fill="#1e293b"/>
+<text x="1517" y="794" class="p" text-anchor="start">M1</text>
+<circle cx="1510" cy="820" r="2.6" fill="#1e293b"/>
+<text x="1517" y="824" class="p" text-anchor="start">M2</text>
+<circle cx="1510" cy="870" r="2.6" fill="#1e293b"/>
+<text x="1517" y="874" class="p" text-anchor="start">M1</text>
+<circle cx="1510" cy="900" r="2.6" fill="#1e293b"/>
+<text x="1517" y="904" class="p" text-anchor="start">M2</text>
+</svg>

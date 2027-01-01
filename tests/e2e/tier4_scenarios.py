@@ -364,71 +364,103 @@ def _drive(p, key: str, until: str) -> None:
 
 
 def t4_08(session: E2ESession, cfg: RunConfig) -> None:
-    """T4-08: First visit opens the smallest robot in the park; drive round the fountain and out of the gate."""
+    """T4-08: First visit opens the smallest robot; take it apart, isolate parts, go back and drive."""
     tp = session.open_page(cfg.target_url.split("?")[0], PC_1440x900)
     try:
         p = tp.page
         dbg = get_debug_state(p)
         dims = get_dims(dbg)
-        assert dbg["scene"] == "park" and p.input_value("#sel-wheel") == "48"
-        assert (dims["len"], dims["totalW"], dims["totalH"]) == (146, 145, 84), dims
+        assert dbg["view"] == "robot" and p.input_value("#sel-wheel") == "48"
+        assert (dims["len"], dims["totalW"], dims["totalH"]) == (100, 110, 57), dims
         assert get_validation(dbg)["valid"] is True
         assert p.locator("#sl-len").is_disabled()
-
-        p.click("#btn-fast")
-        _drive(p, "w", "z > 600")
-        p.keyboard.down("w")
-        p.wait_for_timeout(1200)
-        p.keyboard.up("w")
-        assert get_pose(get_debug_state(p))["z"] < 790, "Robot drove into the fountain"
-        _drive(p, "d", "x < -340")
-        _drive(p, "w", "z > 1600")
-        _drive(p, "a", "x > -20")
-        _drive(p, "w", "z > 2750")  # through the main gate onto the avenue
-
-        select_option_strict(p, "#sel-wheel", "80")
-        assert get_dims(get_debug_state(p))["len"] == 220
-        select_option_strict(p, "#sel-wheel", "48")
         for part in REQUIRED_PART_IDS:
             click_part_chip(p, part)
             p.click("#btn-focus-part")
+
+        p.click('button[data-view="explode"]')
+        p.wait_for_timeout(2200)
+        assert p.locator(".callout:visible").count() == 21
+        assert not p.locator("#touch-joystick").is_visible()
+        apart = capture_canvas_image(p)
+        p.click('.callout[data-mod="battery"]')
+        p.wait_for_timeout(1000)
+        dbg = get_debug_state(p)
+        assert dbg["isolated"] == "battery" and dbg["visibleParts"] == 1, dbg
+        assert dbg["selectedPart"] == "battery"
+        assert pixel_diff_ratio(apart, capture_canvas_image(p)) > 0.02
+        p.click("#view-pill")
+        wait_frames(p, 3)
+        assert get_debug_state(p)["visibleParts"] > 20
+
+        before = get_pose(get_debug_state(p))
+        p.keyboard.down("w")
+        p.wait_for_timeout(400)
+        p.keyboard.up("w")
+        assert get_pose(get_debug_state(p)) == before, "Robot drove while taken apart"
+        p.click('button[data-view="robot"]')
+        _drive(p, "w", "z > 100")
+        _drive(p, "d", "x < -60")
+
+        select_option_strict(p, "#sel-wheel", "80")
+        assert get_dims(get_debug_state(p))["len"] == 220
+        p.click('button[data-view="wiring"]')  # only drawn for the smallest robot
+        wait_frames(p, 3)
+        assert p.input_value("#sel-wheel") == "48" and get_debug_state(p)["visibleWires"] == 58
         tp.assert_clean_runtime()
     finally:
         session.close_page(tp)
 
 
 def t4_09(session: E2ESession, cfg: RunConfig) -> None:
-    """T4-09: Park controls on a tablet: time of day, named views, traffic, notes, hide UI, back to the lab."""
+    """T4-09: On a tablet: every assembly step, wiring filters, one wire in 3D and schematic, SVG download."""
     tp = session.open_page(cfg.target_url.split("?")[0], TAB_LANDSCAPE_1152x720)
     try:
         p = tp.page
-        p.click("#time-text")
-        p.click('[data-view="overview"]')
-        p.wait_for_timeout(1500)
-        day = capture_canvas_image(p)
-        assert p.locator(".area-tag:visible").count() >= 5
-        assert p.locator(".dim-tag:visible").count() == 0
-        p.click('[data-hour="20"]')
+        p.click('button[data-view="build"]')
+        steps = get_debug_state(p)["steps"]
+        assert p.locator(".step-row").count() == steps and p.locator("#btn-prev").is_disabled()
+        seen = []
+        for i in range(steps):
+            if i:
+                p.click("#btn-next")
+            p.wait_for_timeout(500)
+            assert get_debug_state(p)["step"] == i + 1
+            seen.append(p.inner_text("#step-title"))
+        assert len(set(seen)) == steps and p.locator("#btn-next").is_disabled()
+        assert p.inner_text("#step-joints") == "Mối hàn: 116/116"
+        p.wait_for_timeout(2500)
+        dbg = get_debug_state(p)
+        assert dbg["visibleWires"] == 58 and dbg["visibleParts"] > 20, dbg
+
+        p.click('button[data-view="wiring"]')
+        p.wait_for_timeout(1000)
+        p.click('[data-group="motor"]')
+        wait_frames(p, 2)
+        assert get_debug_state(p)["visibleWires"] == 50
+        p.click('[data-group="motor"]')
+        everything = capture_canvas_image(p)
+        p.click('.wire-row[data-wire="28"]')
         wait_frames(p, 3)
-        assert get_debug_state(p)["hour"] == 20
-        assert pixel_diff_ratio(day, capture_canvas_image(p)) > 0.4, "Night looks like day"
-        p.click("#btn-notes")
+        dbg = get_debug_state(p)
+        assert dbg["net"] == "R_IN1" and p.locator(".dim-tag:visible").count() == 2, dbg
+        assert pixel_diff_ratio(everything, capture_canvas_image(p)) > 0.02
+
+        p.click('button[data-view="schematic"]')
         wait_frames(p, 2)
-        assert p.locator(".area-tag:visible").count() == 0
-        p.click("#btn-traffic")
-        wait_frames(p, 2)
-        assert get_debug_state(p)["traffic"] is False
-        p.click("#btn-hide-ui")
-        assert not p.locator("#touch-joystick").is_visible() and not p.locator("#scene-panel").is_visible()
-        p.click("#btn-hide-ui")
+        assert p.locator("#schematic svg .net.on").count() == 1  # the same wire stays chosen
+        p.locator('#schematic [data-part="tof"] rect').click(position={"x": 12, "y": 12})
+        assert get_debug_state(p)["part"] == "tof" and p.locator(".wire-row:visible").count() == 4
+        box = p.locator("#schematic svg").get_attribute("viewBox")
+        p.click("#sheet-in")
+        assert p.locator("#schematic svg").get_attribute("viewBox") != box
+        p.click("#sheet-fit")
+        assert p.locator("#schematic svg").get_attribute("viewBox") == box
+        with p.expect_download() as got:
+            p.click("#sheet-save")
+        assert got.value.suggested_filename.endswith(".svg")
+        p.click('button[data-view="robot"]')
         assert p.locator("#touch-joystick").is_visible()
-        for view in ("west", "drone", "office", "gate", "dock", "garden", "avenue"):
-            p.click(f'[data-view="{view}"]')
-            p.wait_for_timeout(1200)
-            assert image_std_dev(capture_canvas_image(p)) > 8.0, f"Empty view: {view}"
-        p.click('[data-scene="lab"]')
-        wait_frames(p, 2)
-        assert get_debug_state(p)["scene"] == "lab" and not p.locator("#scene-panel").is_visible()
         tp.assert_clean_runtime()
     finally:
         session.close_page(tp)
@@ -442,6 +474,6 @@ TIER4_TESTS: list[TestCase] = [
     TestCase("T4-05", 4, "Scenario", "HTTP vs file:// Single-File Parity Verification", t4_05),
     TestCase("T4-06", 4, "Scenario", "PC Keyboard Full Mecanum Arena Maneuver", t4_06),
     TestCase("T4-07", 4, "Scenario", "UI Rapid-Change Resilience & Stability Stress", t4_07),
-    TestCase("T4-08", 4, "Scenario", "Smallest robot: first visit and drive out of the park gate", t4_08),
-    TestCase("T4-09", 4, "Scenario", "Park scene controls on a tablet", t4_09),
+    TestCase("T4-08", 4, "Scenario", "Smallest robot: first visit, taken apart, driving", t4_08),
+    TestCase("T4-09", 4, "Scenario", "Assembly steps, wiring and schematic on a tablet", t4_09),
 ]
