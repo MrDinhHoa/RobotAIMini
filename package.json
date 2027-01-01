@@ -9,7 +9,6 @@
     "route": "node scripts/route-wires.mjs && node scripts/write-schematic.mjs",
     "schematic": "node scripts/write-schematic.mjs",
     "build:single": "node scripts/build-single.mjs",
-    "deploy": "node scripts/deploy.mjs",
     "preview": "vite preview --port 4173"
   },
   "dependencies": {

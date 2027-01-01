@@ -49,8 +49,9 @@ npm run dev            # chạy thử tại http://localhost:5173
 npm test               # kiểm tra va chạm linh kiện, dây và sơ đồ điện
 npm run route          # tính lại đường đi dây, sơ đồ và danh sách dây sau khi đổi bố trí
 npm run build:single   # tạo dist/ và bản 1 file HTML
-npm run deploy         # build rồi đẩy lên GitHub Pages (nhánh gh-pages)
 ```
+
+Đưa lên web: chỉ cần push lên `main`. GitHub tự chạy `npm test`, build rồi cập nhật trang (`.github/workflows/pages.yml`, xem ở tab Actions). Test lỗi thì trang cũ giữ nguyên.
 
 Test E2E cần Python 3.12, `pip install playwright pillow` và Google Chrome:
 
