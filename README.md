@@ -69,11 +69,17 @@ python tests/e2e/run_e2e.py --url "http://localhost:4173/?xe=60"
 - **Nối dây:** `src/wiring.js` là nguồn duy nhất cho mô hình đi dây, sơ đồ nguyên lý và danh sách dây.
 - **Ảnh tham chiếu kiểu dáng vỏ:** [docs/reference_shell.png](docs/reference_shell.png)
 
+## Màn hình đã chốt cho bản Ø48
+
+Giữ LCD IPS màu 1.47" ST7789 (SPI, 172 × 320), lắp ngang để hiển thị 320 × 172. Robot giữ kích thước 100 × 110 × 57 mm.
+
 ## Việc có thể làm tiếp
 
-Cập nhật 01/01/2027.
-
-1. **Chốt màn hình (chưa quyết, nên làm trước).** Thiết kế đang dùng LCD màu 1.47" ST7789, xe cao 57 mm. Phương án khác là OLED 1.54" SSD1309 128 × 64: mạch khoảng 43 × 37.5 mm, chỉ 4 dây I2C, nhưng một màu và xe phải cao khoảng 65 mm. Chưa thử SSD1309 với driver SSD1306 của Xiaozhi.
-2. **Xuất STL/STEP để in 3D:** thêm tai bắt ốc, ngàm cài và lỗ vít cho vỏ. Làm sau khi chốt màn hình, vì màn hình quyết định chiều cao vỏ.
+1. **Kiểm tra màn hình thật.** Đối chiếu kích thước mạch 38.5 × 22 mm và vị trí 8 chân với mô hình. Thử hiển thị ngang trên Xiaozhi theo [hướng dẫn bản Ø48](THIET_KE_BAN_NHO_NHAT.md).
+2. **Hoàn thiện vỏ để in 3D.** Thêm tai bắt ốc, ngàm cài và lỗ vít rồi xuất STL/STEP.
 3. **Thử trên máy thật:** điện thoại, Galaxy Tab S10 FE, tay cầm Xbox và khóa Gemini.
 4. **In thử sơ đồ** bằng nút **In đúng cỡ (A3)** rồi đo lại thước 50 mm trên giấy.
+
+## Bản Mini Pro
+
+Bấm **Mini Pro** trong ứng dụng để xem vỏ, ba tầng linh kiện, các bước lắp và đường tín hiệu dự kiến. Kích thước mục tiêu là 140 × 140 × 85 mm. Xem cách bố trí chân và xuất STL tấm gá thử trong [tài liệu Mini Pro](docs/mini-pro.md).

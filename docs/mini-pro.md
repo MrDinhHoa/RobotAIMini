@@ -1,0 +1,29 @@
+# Robot AI Mini Pro Ø48
+
+Mở **Mini Pro** trong thanh chế độ xem. Chọn **Tách ba tầng** để rà khoảng lắp. Chọn từng linh kiện để xem kích thước bao. Chế độ đường tín hiệu minh họa kết nối logic giữa các bo.
+
+| Hạng mục | Kích thước hoặc cách bố trí |
+| --- | --- |
+| Kích thước bao mục tiêu | Dài 140 × rộng 140 × cao 85 mm, gồm bánh |
+| Truyền động | 4 bánh Ø48, tâm bánh tại X = ±56 và Z = ±46 mm, trục cao 24 mm |
+| Ba tấm gá | 82 × 122 × 3 mm, tâm theo chiều cao tại 14, 41 và 64 mm |
+| Lỗ tấm gá | 4 lỗ Ø2,5 mm, tâm cách nhau 72 × 112 mm |
+| Mặt trước | Camera Sense trên LCD ST7789, cảm biến ToF bên dưới |
+| Gầm và mặt bên | QRE1113 ở bốn góc gầm, VL53L0X theo bốn hướng |
+| Đo mẫu trước | Cả cổng USB-C, dây gập, đuôi encoder, đầu nối pin và khoảng tháo lắp |
+
+## Phân bổ kết nối để làm mẫu
+
+| Thiết bị | Kết nối dự kiến |
+| --- | --- |
+| ESP32-S3 DevKitC-1 N16R8 | 8 chân PWM cho 2 DRV8833, 2 chân I²C cho cảm biến, 2 chân UART cho XIAO. Dự kiến PWM dùng GPIO4–11, I²C GPIO12–13, UART GPIO17–18. |
+| RP2040-Zero | Đọc 8 tín hiệu A/B của bốn encoder, 4 ngõ QRE1113 và 1 ngõ TTP223. Dự kiến GP0–7 cho encoder, GP8–11 cho QRE1113, GP12 cho TTP223 và GP14–15 cho I²C. Kiểm tra đúng phiên bản bo và thứ tự chân trước khi đấu. |
+| I²C trên DevKit | TCA9548A tách bốn VL53L0X. MPU6050, INA226 và RP2040 nằm trên bus chính. Địa chỉ minh họa 0x70, 0x68, 0x40 và 0x32 tương ứng. Xác nhận điện trở kéo lên 3,3 V và địa chỉ thực tế. |
+| XIAO ESP32S3 Sense | Camera và mic PDM dùng kết nối của Sense. Phân bổ thử LCD D4 (MOSI), D5 (SCK), D2 (DC), D3 (CS), D1 (RESET), ampli D8/D9/D10, UART D6/D7. Chưa dùng khe microSD vì có thể dùng chung chân với ampli. Kiểm tra cấp nguồn và điều khiển đèn nền theo module LCD thật. |
+| Nguồn | Pin 2S qua bảo vệ, công tắc và cầu chì. Nhánh 6 V cấp driver, nhánh 5 V cấp các bo hỗ trợ đầu vào 5 V. Dùng tín hiệu 3,3 V và mát chung. Chọn bộ nguồn theo dòng đỉnh đã đo. |
+
+Dùng RP2040 trong mẫu đầu để dành chân cho encoder và cảm biến gầm. Firmware DevKit cần tự dừng khi mất lệnh lái hoặc mất dữ liệu cảm biến gầm. Thử cơ chế dừng khi kê bánh lên trước, sau đó thử trên sàn với tốc độ thấp. Mỗi QRE1113 cần hiệu chuẩn trên bề mặt thực tế.
+
+## Mẫu cơ khí
+
+Chạy `npm run export:pro-deck` để tạo `dist-pro/mini-pro-tam-ga-thu.stl`. STL dùng milimet và chung hình học với tấm gá hiển thị trong ứng dụng. Mẫu này có bốn lỗ trụ để kiểm tra khoảng cách. Cần số đo linh kiện thực tế để đặt lỗ bắt bo, thêm gá motor và chốt lắp vỏ. Vỏ trong ứng dụng là các tấm minh họa vị trí lỗ mở. Tệp STEP và sơ đồ đấu dây theo chân module thực tế chưa có.

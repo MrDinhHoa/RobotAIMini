@@ -12,6 +12,10 @@ import { createViews } from './views.js';
 import { setupPhone } from './phone.js';
 import { stackLabel } from './labelStack.js';
 import { setShellMode } from './shellBuilder.js';
+import { setupProView } from './proView.js';
+
+setupProView();
+const proDialog = document.getElementById('pro-dialog');
 
 // ---------- DOM Elements ----------
 const canvasWrap = document.getElementById('canvas-wrap');
@@ -1205,6 +1209,7 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.2, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
+  if (proDialog.open) return;
 
   fpsFrames++;
   if (now - fpsWindowStart >= 300) {

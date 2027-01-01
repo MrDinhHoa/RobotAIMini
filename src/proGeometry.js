@@ -1,0 +1,38 @@
+import * as THREE from 'three';
+import { DECK_LEVELS, MOUNT_X, MOUNT_Z } from './proLayout.js';
+
+export function proDeckGeometry() {
+  const outline = new THREE.Shape();
+  outline.moveTo(-41, -61);
+  outline.lineTo(41, -61);
+  outline.lineTo(41, 61);
+  outline.lineTo(-41, 61);
+  outline.closePath();
+  for (const x of [-MOUNT_X, MOUNT_X]) {
+    for (const z of [-MOUNT_Z, MOUNT_Z]) {
+      const hole = new THREE.Path();
+      hole.absarc(x, z, 1.25, 0, Math.PI * 2, true);
+      outline.holes.push(hole);
+    }
+  }
+  const geometry = new THREE.ExtrudeGeometry(outline, { depth: 3, bevelEnabled: false, curveSegments: 12 });
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
+export function addProDecks(layers, material) {
+  DECK_LEVELS.forEach((level, index) => {
+    const mesh = new THREE.Mesh(proDeckGeometry(), material);
+    mesh.position.y = level - 1.5;
+    layers[index].add(mesh);
+    if (index === 0) return;
+    const height = level - DECK_LEVELS[index - 1] - 3;
+    for (const x of [-MOUNT_X, MOUNT_X]) {
+      for (const z of [-MOUNT_Z, MOUNT_Z]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, height, 12), material);
+        post.position.set(x, level - 1.5 - height / 2, z);
+        layers[index].add(post);
+      }
+    }
+  });
+}

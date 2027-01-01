@@ -40,6 +40,7 @@
           <button data-view="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z"/></svg><span class="long">Lắp từng bước</span><span class="short">Lắp ráp</span></button>
           <button data-view="wiring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v5a4 4 0 0 0 4 4h6a4 4 0 0 1 4 4v3M5 4h.01M19 20h.01M15 4v4"/></svg><span class="long">Đi dây bên trong</span><span class="short">Đi dây</span></button>
           <button data-view="schematic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 10v7h7"/></svg><span class="long">Sơ đồ nguyên lý</span><span class="short">Sơ đồ</span></button>
+          <button id="pro-open" class="tool">Mini Pro</button>
           <button id="btn-wide" class="tool" aria-pressed="false">Ẩn bảng bên</button>
           <button id="btn-full" class="tool">Toàn màn hình</button>
         </nav>
@@ -234,5 +235,26 @@
     </main>
   </div>
   <script type="module" src="/src/main.js"></script>
+  <dialog id="pro-dialog" aria-labelledby="pro-title">
+    <header>
+      <div><h2 id="pro-title">Robot AI Mini Pro</h2><p id="pro-size"></p></div>
+      <button class="btn" id="pro-close">Đóng</button>
+    </header>
+    <div id="pro-viewport"></div>
+    <div class="pro-controls">
+      <label>Chế độ <select id="pro-mode">
+        <option value="full">Vỏ ngoài</option>
+        <option value="inside">Bên trong</option>
+        <option value="explode">Tách ba tầng</option>
+        <option value="wiring">Đường tín hiệu</option>
+        <option value="step-0">1 · Truyền động và pin</option>
+        <option value="step-1">2 · Điều khiển và nguồn</option>
+        <option value="step-2">3 · AI và cảm biến</option>
+      </select></label>
+      <label>Linh kiện <select id="pro-part"><option value="">Chọn để xem kích thước</option></select></label>
+    </div>
+    <p id="pro-part-size" aria-live="polite"></p>
+    <p id="pro-note" aria-live="polite"></p>
+  </dialog>
 </body>
 </html>
