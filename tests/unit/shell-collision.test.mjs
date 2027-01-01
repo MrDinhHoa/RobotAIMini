@@ -31,3 +31,9 @@ test('bản nhỏ nhất Ø48: vỏ không cắt linh kiện, tách tầng rời
     assert.ok(shellInterference({ wheelDia: 48 }, 0, off).found.length > 0, `không phát hiện va chạm khi dịch ${off}`);
   }
 });
+
+test('Mini Pro: vỏ cong và mặt nghiêng chừa chỗ cho bánh, LCD, camera và cảm biến', () => {
+  const config = { model: 'pro' };
+  assert.deepEqual(shellInterference(config).found, []);
+  assert.ok(shellInterference(config, 0, [2, 0, 0]).found.length > 0);
+});

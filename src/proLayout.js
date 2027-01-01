@@ -1,6 +1,18 @@
 // Coordinates in millimetres. +Z faces forward, +Y points up.
 // Sizes include estimated component and connector envelopes.
 export const PRO_SIZE = [140, 85, 140];
+// The tilted face clears the upper deck at its front corners.
+export const PRO_SHELL = {
+  bodyW: 86.6, len: 138.6, roofY: PRO_SIZE[1], groundClearance: 12,
+  wallThickness: 2, wb: 46, wheelR: 24, tolerance: 0.35, tilt: Math.PI / 30,
+};
+export const PRO_FACE = { camera: 73, lcd: 55, 'tof-front': 31 };
+function faceCenter(id, depth) {
+  const { tilt, len, groundClearance, wallThickness } = PRO_SHELL;
+  const y = PRO_FACE[id];
+  const setback = wallThickness + depth / 2 + 0.25;
+  return [0, y, len / 2 - (y - groundClearance) * Math.tan(tilt) - setback / Math.cos(tilt)];
+}
 export const MOUNT_X = 36;
 export const MOUNT_Z = 56;
 export const DECK_LEVELS = [14, 41, 64];
@@ -28,16 +40,16 @@ export const PRO_PARTS = [
   part('current', 'INA226 · áp và dòng pin', 1, [24, 8, 14], [20, 46.5, 45], green),
   part('fuse', 'Cầu chì DC', 1, [14, 7, 10], [0, 46, 50], 0x9a4f28),
   part('ai', 'XIAO ESP32S3 Sense · micro PDM', 2, [22, 12, 20], [0, 71.5, 24], green),
-  part('camera', 'Camera Sense', 2, [10, 7, 4], [0, 76, 65], 0x1a222a),
-  part('lcd', 'LCD IPS ST7789 · 1,47 inch', 2, [38.5, 22, 3], [0, 59, 65.5], 0x102948),
+  part('camera', 'Camera Sense', 2, [10, 7, 4], faceCenter('camera', 4), 0x1a222a),
+  part('lcd', 'LCD IPS ST7789 · 1,47 inch', 2, [38.5, 22, 3], faceCenter('lcd', 3), 0x102948),
   part('speaker', 'Loa 2030 · 8 Ω', 2, [30, 5.5, 20], [18, 68.25, -20], 0x302f36),
   part('amp', 'MAX98357A · I²S', 2, [19, 6, 18], [-23, 68.5, -20], blue),
   part('imu', 'MPU6050 · nghiêng và rung', 2, [21, 5, 16], [-24, 68, 7], blue),
-  part('touch', 'TTP223 · chạm trên nóc', 2, [15, 3, 11], [0, 81.5, -36], green),
-  part('tof-front', 'VL53L0X · trước', 2, [25, 12, 3], [0, 38, 65.5], blue),
-  part('tof-rear', 'VL53L0X · sau', 2, [25, 12, 3], [0, 54, -65.5], blue),
-  part('tof-left', 'VL53L0X · trái', 2, [3, 12, 25], [-44, 54, 0], blue),
-  part('tof-right', 'VL53L0X · phải', 2, [3, 12, 25], [44, 54, 0], blue),
+  part('touch', 'TTP223 · chạm trên nóc', 2, [15, 3, 11], [0, 81.2, -36], green),
+  part('tof-front', 'VL53L0X · trước', 2, [25, 12, 3], faceCenter('tof-front', 3), blue),
+  part('tof-rear', 'VL53L0X · sau', 2, [25, 12, 3], [0, 54, -65.3], blue),
+  part('tof-left', 'VL53L0X · trái', 2, [3, 12, 25], [-39.55, 54, 0], blue),
+  part('tof-right', 'VL53L0X · phải', 2, [3, 12, 25], [39.55, 54, 0], blue),
 ];
 export const PRO_BUSES = [
   ['devkit', 'ai', 'UART', 0xffc34a],

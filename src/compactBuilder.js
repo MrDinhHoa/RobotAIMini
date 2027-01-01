@@ -241,13 +241,16 @@ function createJack() {
   return g;
 }
 
-function buildShell() {
+export function buildShell(D = COMPACT_DIMS, faceHeights = null) {
+  const pro = Boolean(faceHeights);
+  const slope = (D.roofY - D.groundClearance) / Math.cos(D.tilt);
+  const faceY = id => (faceHeights[id] - D.groundClearance) / Math.cos(D.tilt);
   const t = D.wallThickness;
   const tex = createProceduralTextures();
   const halfW = D.bodyW / 2;
-  const splitY = 34;
+  const splitY = pro ? 64 : 34;
   const y0 = D.groundClearance;
-  const R = 10;
+  const R = pro ? 16 : 10;
   const printed = (color, bump, extra = {}) =>
     std(color, 0.66, 0.14, { bumpMap: tex.layerBump || null, bumpScale: tex.layerBump ? bump : 0, ...extra });
   const charcoal = printed(0x1f232b, 0.3);
@@ -288,13 +291,13 @@ function buildShell() {
   archGeo.computeVertexNormals();
   add(roof, normalizeExtrudeUVs(archGeo), charcoal);
   const holeGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.4, 10);
-  for (let i = -3; i <= 3; i++) for (let k = -2; k <= 2; k++) add(roof, holeGeo, dark, [i * 3.4, D.roofY - 0.1, -5 + k * 3.4]);
+  for (let i = -3; i <= 3; i++) for (let k = -2; k <= 2; k++) add(roof, holeGeo, dark, [(pro ? 18 : 0) + i * 3.4, D.roofY - 0.1, (pro ? -20 : -5) + k * 3.4]);
   add(roof, new THREE.CylinderGeometry(1.2, 1.2, 0.4, 12), dark, [0, D.roofY - 0.1, 26]);
 
   // Side walls: open-bottom slots let the shell drop over the mounted motors. Shape X = -world Z.
   const side = new THREE.Shape();
   const sw = 6 + D.tolerance;
-  const top = D.wheelR + 5 + D.tolerance;
+  const top = D.wheelR + (pro ? 7 : 5) + D.tolerance;
   side.moveTo(-innerZ(y0), y0);
   for (const z of [D.wb, -D.wb]) {
     side.lineTo(-z - sw, y0);
@@ -306,31 +309,39 @@ function buildShell() {
   side.lineTo(-zRear, splitY);
   side.lineTo(-innerZ(splitY), splitY);
   side.closePath();
+  if (pro) side.holes.push(makeRoundedRectHole(9, 6, 2, 2, 0, 54));
   const sideGeo = extrude(side, t).rotateY(Math.PI / 2);
   add(left, sideGeo, charcoal, [-halfW, 0, 0]);
   add(right, sideGeo.clone(), charcoal, [halfW - t, 0, 0]);
 
   // Face plate: local origin on the outer face at the bottom edge, +Y up the slope
-  const plate = makeRoundedRectShape(D.bodyW, FRONT.slope, R, 1, 0, FRONT.slope / 2);
-  plate.holes.push(makeRoundedRectHole(LCD.viewW + 0.8, LCD.viewH + 0.8, 2, 2, 0, FRONT.lcdS));
-  plate.holes.push(makeRoundedRectHole(9, 4.5, 2, 2, 0, FRONT.tofS + 1));
+  const plate = makeRoundedRectShape(D.bodyW, slope, R, 1, 0, slope / 2);
+  plate.holes.push(makeRoundedRectHole(LCD.viewW + 0.8, LCD.viewH + 0.8, 2, 2, 0, pro ? faceY('lcd') : FRONT.lcdS));
+  plate.holes.push(makeRoundedRectHole(9, pro ? 6 : 4.5, 2, 2, 0, pro ? faceY('tof-front') : FRONT.tofS + 1));
+  if (pro) plate.holes.push(makeCircleHole(0, faceY('camera'), 3.7));
   const tilted = (geo, mat) => {
     const m = add(front, geo, mat, [0, y0, D.len / 2]);
     m.rotation.x = -D.tilt;
     return m;
   };
   tilted(extrude(plate, t).translate(0, 0, -t), face);
-  const trim = makeRoundedRectShape(D.bodyW, FRONT.slope, R, 1, 0, FRONT.slope / 2);
-  trim.holes.push(makeRoundedRectHole(D.bodyW - 5, FRONT.slope - 5, R - 2.5, 1.5, 0, FRONT.slope / 2));
+  const rim = pro ? 3.8 : 2.5;
+  const trim = makeRoundedRectShape(D.bodyW, slope, R, 1, 0, slope / 2);
+  trim.holes.push(makeRoundedRectHole(D.bodyW - 2 * rim, slope - 2 * rim, R - rim, 1.5, 0, slope / 2));
   tilted(extrude(trim, 0.6), orange);
 
   // Rear plate
   const back = makeRoundedRectShape(D.bodyW, D.roofY - y0, R, 1, 0, (D.roofY + y0) / 2);
-  const usbY = D.deckY + BOARD_LIFT + PCB_T + 1.6;
-  for (const id of ['s3zero', 'xiao']) back.holes.push(makeRoundedRectHole(10, 4.6, 1.2, 1.2, BOARDS[id].x, usbY));
-  back.holes.push(makeRoundedRectHole(9.8, 6.8, 0.6, 0.6, -12, 23));
-  back.holes.push(makeCircleHole(12, 23, 4.2));
-  for (let i = -2; i <= 2; i++) back.holes.push(makeRoundedRectHole(1.6, 6, 0.7, 0.7, i * 3.4, 47.5));
+  if (pro) {
+    back.holes.push(makeRoundedRectHole(9, 6, 2, 2, 0, 54));
+    for (let i = -3; i <= 3; i++) back.holes.push(makeRoundedRectHole(2, 9, 1, 1, i * 5, 70));
+  } else {
+    const usbY = D.deckY + BOARD_LIFT + PCB_T + 1.6;
+    for (const id of ['s3zero', 'xiao']) back.holes.push(makeRoundedRectHole(10, 4.6, 1.2, 1.2, BOARDS[id].x, usbY));
+    back.holes.push(makeRoundedRectHole(9.8, 6.8, 0.6, 0.6, -12, 23));
+    back.holes.push(makeCircleHole(12, 23, 4.2));
+    for (let i = -2; i <= 2; i++) back.holes.push(makeRoundedRectHole(1.6, 6, 0.7, 0.7, i * 3.4, 47.5));
+  }
   add(rear, extrude(back, t), charcoal, [0, 0, -D.len / 2]);
 
   const { materialStates, meshStates } = registerShell(gShell);

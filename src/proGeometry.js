@@ -4,6 +4,11 @@ import { DECK_LEVELS, MOUNT_X, MOUNT_Z } from './proLayout.js';
 export function proDeckGeometry() {
   const outline = new THREE.Shape();
   outline.moveTo(-41, -61);
+  // Recess for the LCD behind the angled front panel (+Z after rotation).
+  outline.lineTo(-21, -61);
+  outline.lineTo(-21, -56);
+  outline.lineTo(21, -56);
+  outline.lineTo(21, -61);
   outline.lineTo(41, -61);
   outline.lineTo(41, 61);
   outline.lineTo(-41, 61);

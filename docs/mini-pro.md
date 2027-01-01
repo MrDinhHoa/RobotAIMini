@@ -26,4 +26,4 @@ Dùng RP2040 trong mẫu đầu để dành chân cho encoder và cảm biến g
 
 ## Mẫu cơ khí
 
-Chạy `npm run export:pro-deck` để tạo `dist-pro/mini-pro-tam-ga-thu.stl`. STL dùng milimet và chung hình học với tấm gá hiển thị trong ứng dụng. Mẫu này có bốn lỗ trụ để kiểm tra khoảng cách. Cần số đo linh kiện thực tế để đặt lỗ bắt bo, thêm gá motor và chốt lắp vỏ. Vỏ trong ứng dụng là các tấm minh họa vị trí lỗ mở. Tệp STEP và sơ đồ đấu dây theo chân module thực tế chưa có.
+Chạy `npm run export:pro-deck` để tạo `dist-pro/mini-pro-tam-ga-thu.stl`. STL dùng milimet và chung hình học với tấm gá hiển thị trong ứng dụng. Mẫu này có bốn lỗ trụ để kiểm tra khoảng cách. Cần số đo linh kiện thực tế để đặt lỗ bắt bo, thêm gá motor và chốt lắp vỏ. Vỏ Mini Pro dùng nóc cong R16, mặt trước nghiêng 6° và viền cam rộng 3,8 mm. Tấm gá có khe 42 × 5 mm ở mép trước để chừa chỗ cho LCD. Tệp STEP và sơ đồ đấu dây theo chân module thực tế chưa có.
