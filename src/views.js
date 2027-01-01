@@ -550,109 +550,15 @@ export function createViews(ctx) {
   }
 
   // ---------- Schematic sheet: drag to pan, wheel / pinch to zoom ----------
-  const sheetWrap = $('schematic');
-  sheetWrap.insertAdjacentHTML('afterbegin', buildSchematicSVG());
-  const sheet = sheetWrap.querySelector('svg');
-  let box = { x: 0, y: 0, w: SHEET.w };
-  let filled = true;
-  let fitted = true; // until the reader zooms or pans
-  const scale = () => box.w / Math.max(1, sheetWrap.clientWidth);
-  function setBox(next) {
-    const minW = 260;
-    const maxW = Math.max(SHEET.w, (SHEET.h * sheetWrap.clientWidth) / Math.max(1, sheetWrap.clientHeight)) * 1.1;
-    next.w = Math.min(maxW, Math.max(minW, next.w));
-    const hView = (next.w * sheetWrap.clientHeight) / Math.max(1, sheetWrap.clientWidth);
-    next.x = Math.min(SHEET.w - next.w * 0.2, Math.max(-next.w * 0.8, next.x));
-    next.y = Math.min(SHEET.h - hView * 0.2, Math.max(-hView * 0.8, next.y));
-    box = next;
-    sheet.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${hView}`);
-  }
-  /** Whole sheet; on a phone the first look fills the picture instead, so that names are readable. */
-  function fitSheet(fill = false) {
-    const W = sheetWrap.clientWidth;
-    const H = sheetWrap.clientHeight;
-    if (!W) return;
-    const sizes = [SHEET.w, (SHEET.h * W) / H];
-    const small = fill && document.body.classList.contains('phone');
-    const w = small ? Math.min(...sizes, W * 2.4) : Math.max(...sizes);
-    setBox({ x: small ? 0 : (SHEET.w - w) / 2, y: small ? 0 : (SHEET.h - (w * H) / W) / 2, w });
-    fitted = true;
-    filled = fill;
-  }
-  function zoom(f, cx = sheetWrap.clientWidth / 2, cy = sheetWrap.clientHeight / 2) {
-    fitted = false;
-    const s0 = scale();
-    const before = box.w;
-    const px = box.x + cx * s0;
-    const py = box.y + cy * s0;
-    const maxW = Math.max(SHEET.w, (SHEET.h * sheetWrap.clientWidth) / sheetWrap.clientHeight) * 1.1;
-    const w = Math.min(maxW, Math.max(260, before * f));
-    const s1 = w / sheetWrap.clientWidth;
-    setBox({ x: px - cx * s1, y: py - cy * s1, w });
-  }
-  const fingers = new Map();
-  let moved = 0;
-  const local = (e) => {
-    const r = sheetWrap.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
-  };
-  sheet.addEventListener('pointerdown', (e) => {
-    if (!fingers.size) moved = 0;
-    fingers.set(e.pointerId, local(e));
-  });
-  sheetWrap.addEventListener('pointermove', (e) => {
-    const old = fingers.get(e.pointerId);
-    if (!old) return;
-    const p = local(e);
-    moved += Math.hypot(p[0] - old[0], p[1] - old[1]);
-    if (moved > 6 && !sheetWrap.hasPointerCapture(e.pointerId)) sheetWrap.setPointerCapture(e.pointerId);
-    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
-    if (other) {
-      const d = (a) => Math.max(20, Math.hypot(a[0] - other[0], a[1] - other[1]));
-      zoom(d(old) / d(p), (p[0] + other[0]) / 2, (p[1] + other[1]) / 2);
-    }
-    const n = fingers.size;
-    fitted = false;
-    setBox({ x: box.x - ((p[0] - old[0]) * scale()) / n, y: box.y - ((p[1] - old[1]) * scale()) / n, w: box.w });
-    fingers.set(e.pointerId, p);
-  });
-  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => fingers.delete(e.pointerId));
-  sheet.addEventListener('click', (e) => {
-    if (moved > 6) return;
+  const { sheet, fitSheet } = setupSheet(buildSchematicSVG, e => {
     const g = e.target.closest('.net');
     const partId = e.target.closest('[data-part]')?.dataset.part;
     const key = Object.keys(NET_PARTS).find((m) => NET_PARTS[m].includes(partId));
-    fitted = false; // opening the panel must not change the zoom
     if (partId && !g) ctx.openPanel();
     if (!g) select(null, null, key === sel.part && (sel.one ?? partId) === partId ? null : key, key === 'motor' ? partId : null);
     else if (g.dataset.net === sel.net && (!g.dataset.wire || Number(g.dataset.wire) === sel.wire)) select(null);
     else select(g.dataset.net, g.dataset.wire ? Number(g.dataset.wire) : null);
   });
-  sheetWrap.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    zoom(1.0016 ** e.deltaY, ...local(e));
-  }, { passive: false });
-  $('sheet-in').addEventListener('click', () => zoom(0.7));
-  $('sheet-out').addEventListener('click', () => zoom(1.43));
-  $('sheet-fit').addEventListener('click', () => fitSheet());
-  $('sheet-save').addEventListener('click', () => {
-    const a = el('a');
-    a.href = URL.createObjectURL(new Blob([buildSchematicSVG()], { type: 'image/svg+xml' }));
-    a.download = 'so_do_nguyen_ly_robot.svg';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  });
-  $('sheet-print').addEventListener('click', () => {
-    const frame = el('iframe');
-    frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
-    frame.srcdoc = `<!doctype html><title>Sơ đồ nguyên lý</title><style>@page{size:A3 landscape;margin:0}body{margin:0}svg{display:block}</style>${buildSchematicSVG()}`;
-    frame.onload = () => {
-      frame.contentWindow.onafterprint = () => frame.remove();
-      frame.contentWindow.print();
-    };
-    document.body.append(frame);
-  });
-  new ResizeObserver(() => (fitted ? fitSheet(filled) : setBox({ ...box }))).observe(sheetWrap);
 
   // ---------- Switching ----------
   function set(name) {
@@ -759,4 +665,106 @@ export function createViews(ctx) {
     extraHeight: () => (view === 'wiring' ? MAX_LIFT * ease(splitGoal) : 0),
     debug: () => ({ view, split: splitGoal, step: step + 1, steps: STEPS.length, isolated, net: sel.net, wire: sel.wire, part: sel.part, visibleParts: objects.filter((o) => o.obj.visible).length, visibleWires: wires.filter((w) => w.visible && robot.gWires.visible).length }),
   };
+}
+
+export function setupSheet(buildSVG, onClick) {
+  const sheetWrap = $('schematic');
+  sheetWrap.insertAdjacentHTML('afterbegin', buildSVG());
+  const sheet = sheetWrap.querySelector('svg');
+  let box = { x: 0, y: 0, w: SHEET.w };
+  let filled = true;
+  let fitted = true; // until the reader zooms or pans
+  const scale = () => box.w / Math.max(1, sheetWrap.clientWidth);
+  function setBox(next) {
+    const minW = 260;
+    const maxW = Math.max(SHEET.w, (SHEET.h * sheetWrap.clientWidth) / Math.max(1, sheetWrap.clientHeight)) * 1.1;
+    next.w = Math.min(maxW, Math.max(minW, next.w));
+    const hView = (next.w * sheetWrap.clientHeight) / Math.max(1, sheetWrap.clientWidth);
+    next.x = Math.min(SHEET.w - next.w * 0.2, Math.max(-next.w * 0.8, next.x));
+    next.y = Math.min(SHEET.h - hView * 0.2, Math.max(-hView * 0.8, next.y));
+    box = next;
+    sheet.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${hView}`);
+  }
+  /** Whole sheet; on a phone the first look fills the picture instead, so that names are readable. */
+  function fitSheet(fill = false) {
+    const W = sheetWrap.clientWidth;
+    const H = sheetWrap.clientHeight;
+    if (!W) return;
+    const sizes = [SHEET.w, (SHEET.h * W) / H];
+    const small = fill && document.body.classList.contains('phone');
+    const w = small ? Math.min(...sizes, W * 2.4) : Math.max(...sizes);
+    setBox({ x: small ? 0 : (SHEET.w - w) / 2, y: small ? 0 : (SHEET.h - (w * H) / W) / 2, w });
+    fitted = true;
+    filled = fill;
+  }
+  function zoom(f, cx = sheetWrap.clientWidth / 2, cy = sheetWrap.clientHeight / 2) {
+    fitted = false;
+    const s0 = scale();
+    const before = box.w;
+    const px = box.x + cx * s0;
+    const py = box.y + cy * s0;
+    const maxW = Math.max(SHEET.w, (SHEET.h * sheetWrap.clientWidth) / sheetWrap.clientHeight) * 1.1;
+    const w = Math.min(maxW, Math.max(260, before * f));
+    const s1 = w / sheetWrap.clientWidth;
+    setBox({ x: px - cx * s1, y: py - cy * s1, w });
+  }
+  const fingers = new Map();
+  let moved = 0;
+  const local = (e) => {
+    const r = sheetWrap.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  sheet.addEventListener('pointerdown', (e) => {
+    if (!fingers.size) moved = 0;
+    fingers.set(e.pointerId, local(e));
+  });
+  sheetWrap.addEventListener('pointermove', (e) => {
+    const old = fingers.get(e.pointerId);
+    if (!old) return;
+    const p = local(e);
+    moved += Math.hypot(p[0] - old[0], p[1] - old[1]);
+    if (moved > 6 && !sheetWrap.hasPointerCapture(e.pointerId)) sheetWrap.setPointerCapture(e.pointerId);
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      const d = (a) => Math.max(20, Math.hypot(a[0] - other[0], a[1] - other[1]));
+      zoom(d(old) / d(p), (p[0] + other[0]) / 2, (p[1] + other[1]) / 2);
+    }
+    const n = fingers.size;
+    fitted = false;
+    setBox({ x: box.x - ((p[0] - old[0]) * scale()) / n, y: box.y - ((p[1] - old[1]) * scale()) / n, w: box.w });
+    fingers.set(e.pointerId, p);
+  });
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => fingers.delete(e.pointerId));
+  sheet.addEventListener('click', (e) => {
+    if (moved > 6) return;
+    fitted = false;
+    onClick(e);
+  });
+  sheetWrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom(1.0016 ** e.deltaY, ...local(e));
+  }, { passive: false });
+  $('sheet-in').addEventListener('click', () => zoom(0.7));
+  $('sheet-out').addEventListener('click', () => zoom(1.43));
+  $('sheet-fit').addEventListener('click', () => fitSheet());
+  $('sheet-save').addEventListener('click', () => {
+    const a = el('a');
+    a.href = URL.createObjectURL(new Blob([buildSVG()], { type: 'image/svg+xml' }));
+    a.download = 'so_do_nguyen_ly_robot.svg';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  $('sheet-print').addEventListener('click', () => {
+    const frame = el('iframe');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+    frame.srcdoc = `<!doctype html><title>Sơ đồ nguyên lý</title><style>@page{size:A3 landscape;margin:0}body{margin:0}svg{display:block}</style>${buildSVG()}`;
+    frame.onload = () => {
+      frame.contentWindow.onafterprint = () => frame.remove();
+      frame.contentWindow.print();
+    };
+    document.body.append(frame);
+  });
+  new ResizeObserver(() => (fitted ? fitSheet(filled) : setBox({ ...box }))).observe(sheetWrap);
+
+  return { sheet, fitSheet };
 }

@@ -12,10 +12,10 @@ import { createViews } from './views.js';
 import { setupPhone } from './phone.js';
 import { stackLabel } from './labelStack.js';
 import { setShellMode } from './shellBuilder.js';
-import { setupProView } from './proView.js';
+import { buildProModel, proInfo, proBox } from './proView.js';
+import { createProViews } from './proStudy.js';
 
-setupProView();
-const proDialog = document.getElementById('pro-dialog');
+
 
 // ---------- DOM Elements ----------
 const canvasWrap = document.getElementById('canvas-wrap');
@@ -255,6 +255,20 @@ scene.add(trailLine);
 // ---------- App & Robot State ----------
 // ?xe=48|60|80 and ?xem=explode|build|wiring|schematic choose what opens first
 const query = new URLSearchParams(location.search);
+const pro = query.get('xe') === 'pro';
+const version = document.getElementById('version');
+version.value = pro ? 'pro' : 'mini';
+version.addEventListener('change', () => {
+  const url = new URL(location.href);
+  url.searchParams.set('xe', version.value === 'pro' ? 'pro' : '48');
+  url.searchParams.set('xem', state.view);
+  location.assign(url);
+});
+selWheel.disabled = pro;
+if (pro) {
+  selWheel.options[0].text = 'Ø48 · N20 encoder';
+  document.title = 'Mini Pro · Robot AI Mecanum 3D Studio';
+}
 const state = {
   len: 220,
   width: 156,
@@ -286,7 +300,7 @@ const state = {
 
 let robot = null;
 const isCompact = () => state.wheelDia === 48;
-const partsInfo = () => (isCompact() ? COMPACT_PARTS_INFO : PARTS_INFO);
+const partsInfo = () => pro ? proInfo : (isCompact() ? COMPACT_PARTS_INFO : PARTS_INFO);
 let dimGroup = null;
 let dimAnchors = [];
 let dimTags = [];
@@ -329,7 +343,7 @@ function updateDebugSnapshot() {
 }
 
 // ---------- Study views ----------
-const views = createViews({
+const views = (pro ? createProViews : createViews)({
   camera,
   wrap: canvasWrap,
   state,
@@ -382,6 +396,7 @@ const EXPLODE_K = { drive: 0, deck1: 0.28, deck2: 0.68, shell: 1.42, head: 2.25 
 
 // Real hardware envelopes (from robotSpecs layout) + the layer each part travels with
 function getPartBoxes(id) {
+  if (pro) return proBox(id);
   const L = robot.layout;
   const map = {
     mecanum: ['drive', [['Bánh', L.wheels.fr], ['', L.wheels.fl], ['', L.wheels.rl], ['', L.wheels.rr]]],
@@ -483,7 +498,7 @@ function rebuildRobot() {
     scene.remove(robot.root);
     disposeTree(robot.root);
   }
-  robot = isCompact()
+  robot = pro ? buildProModel() : isCompact()
     ? buildCompactRobot()
     : buildRobotModel({ len: state.len, width: state.width, wheelDia: state.wheelDia });
   enableShadowsAndStoreEmissive(robot.root);
@@ -526,6 +541,14 @@ function updateDimsHUD() {
   hudDimsEl.textContent =
     `Khung: ${d.len}×${d.width}mm | Phủ bánh: ${d.len}×${d.totalW}mm | Cao: ${d.totalH}mm | Gầm: ${d.clearance}mm | Lưới: 100mm`;
 
+  if (pro) {
+    specsListEl.innerHTML = `<div><strong>Mini Pro · ba tầng</strong> 140 × 140 × 85 mm</div>
+      <div>DevKitC-1 N16R8 · XIAO ESP32S3 Sense · RP2040-Zero</div>
+      <div>Pin 2S · 6 V cho hai DRV8833 · 5 V cho mạch</div>
+      <div>4 encoder · 4 VL53L0X · 4 cảm biến gầm</div>`;
+    specsLayoutEl.textContent = robot.validation.warnings.join(', ') || 'Kích thước ước tính. Các khối linh kiện cách nhau ít nhất 1 mm theo một trục.';
+    return;
+  }
   const hw = isCompact()
     ? { frame: 'Khung 1 tầng:</strong> khay đáy + tấm đỡ mạch dày 2 mm, 4 trụ M2 × 18 mm', brain: 'ESP32-S3-Zero', pwm: 8, ai: 'XIAO ESP32S3', cell: 'LiPo 803040', buck: 'MP1584EN', driver: 'DRV8833' }
     : { frame: 'Khung 2 tầng:</strong> tấm dày 2.5 mm, 4 trụ đồng M3 × 19.5 mm', brain: 'ESP32', pwm: 4, ai: 'ESP32-S3', cell: '18650', buck: 'LM2596S', driver: 'TB6612FNG' };
@@ -598,7 +621,7 @@ function applyPartHighlight() {
   const strength = state.selectedPart === 'shell' ? 0.012 : 0.28;
   robot.root.traverse((obj) => {
     if (!obj.isMesh || obj.userData?.isStatusLed) return;
-    const selected = state.view === 'robot' && obj.userData.partId === state.selectedPart;
+    const selected = (state.view === 'robot' || (pro && state.view === 'explode')) && obj.userData.partId === state.selectedPart;
     for (const mat of materialsOf(obj)) {
       const orig = originalEmissive.get(mat);
       if (!orig || mat === robot.shellCtx.chinLedMat || mat === robot.shellCtx.rearLedMat) continue;
@@ -631,7 +654,7 @@ function selectPart(id) {
       <strong style="font-size:14px;border-left:4px solid ${info.color};padding-left:7px;">${info.name}</strong>
       <span class="tag">${info.layer}</span>
     </div>
-    <div><strong>Kích thước thật:</strong> <code>${info.dims}</code></div>
+    <div><strong>${pro ? 'Kích thước dự kiến' : 'Kích thước thật'}:</strong> <code>${info.dims}</code></div>
     <div>${info.desc}</div>
     <div class="muted"><strong>Cách lắp:</strong> ${info.mountNotes}</div>
   `;
@@ -725,7 +748,7 @@ function setCameraPreset(preset) {
   activePreset = preset;
   document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === preset));
   // Step back on narrow canvases and when the exploded stack gets tall
-  const size = isCompact() ? 0.52 : 1;
+  const size = pro ? 0.76 : isCompact() ? 0.52 : 1;
   const fit = size * Math.max(1, 1.45 / camera.aspect) * (1 + state.explode * 0.011) * (1 + views.extraHeight() / 120);
   const target = new THREE.Vector3(state.x, cfg.y * size + state.explode * 1.25 + views.extraHeight() / 2, state.z);
   const pos = new THREE.Vector3(...cfg.pos).multiplyScalar(fit).applyAxisAngle(Y_AXIS, state.yaw).add(target);
@@ -1209,7 +1232,7 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.2, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
-  if (proDialog.open) return;
+
 
   fpsFrames++;
   if (now - fpsWindowStart >= 300) {

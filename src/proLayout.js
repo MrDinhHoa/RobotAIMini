@@ -58,3 +58,17 @@ export function envelopeOverlaps(a, b, clearance = 0) {
   return a.position.every((value, axis) =>
     Math.abs(value - b.position[axis]) < (a.size[axis] + b.size[axis]) / 2 + clearance);
 }
+
+export const proParts = new Map(PRO_PARTS.map(p => [p.id, p]));
+export const proLinks = [
+  ...PRO_BUSES,
+  ['amp', 'speaker', 'SPK ±', 0x9a47ba],
+  ...PRO_PARTS.filter(p => p.id.startsWith('motor-')).map(p =>
+    [p.position[0] < 0 ? 'driver-left' : 'driver-right', p.id, 'Motor ±', 0xda7122]),
+  ...[
+    ['battery', 'fuse', '2S'], ['fuse', 'current', '2S'],
+    ['current', 'motor-power', '2S'], ['current', 'logic-power', '2S'],
+    ['motor-power', 'driver-left', '6 V'], ['motor-power', 'driver-right', '6 V'],
+    ...['devkit', 'rp2040', 'ai', 'amp'].map(id => ['logic-power', id, '5 V']),
+  ].map(([a,b,label]) => [a,b,label,0xde3841]),
+];

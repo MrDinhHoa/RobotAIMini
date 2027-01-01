@@ -39,7 +39,7 @@ Nút **Xem đường mát GND** ở hai chế độ cuối làm nổi riêng dâ
 
 Nút **Ẩn bảng bên** và **Toàn màn hình** ở góc phải cho khung nhìn rộng nhất.
 
-Bốn chế độ sau chỉ có cho bản nhỏ nhất Ø48. Mở thẳng một cấu hình bằng địa chỉ: `?xe=48|60|80` và `?xem=explode|build|wiring|schematic`.
+Bốn chế độ sau dùng dữ liệu của Mini Ø48 hoặc Mini Pro. Mở thẳng một cấu hình bằng `?xe=48|60|80|pro` và `?xem=explode|build|wiring|schematic`.
 
 ## Lệnh cho người phát triển
 
