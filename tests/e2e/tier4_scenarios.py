@@ -1,4 +1,4 @@
-"""Tier 4: Real-World End-to-End Scenarios (7 tests: T4-01 .. T4-07)."""
+"""Tier 4: Real-World End-to-End Scenarios (9 tests: T4-01 .. T4-09)."""
 
 from __future__ import annotations
 
@@ -352,6 +352,88 @@ def t4_07(session: E2ESession, cfg: RunConfig) -> None:
         session.close_page(tp)
 
 
+def _drive(p, key: str, until: str) -> None:
+    """Hold a key until the JS condition on the live pose is met."""
+    p.keyboard.down(key)
+    try:
+        p.wait_for_function(
+            "() => { const { x, z } = window.__ROBOT_STUDIO_DEBUG__.pose; return " + until + "; }", timeout=20000
+        )
+    finally:
+        p.keyboard.up(key)
+
+
+def t4_08(session: E2ESession, cfg: RunConfig) -> None:
+    """T4-08: First visit opens the smallest robot in the park; drive round the fountain and out of the gate."""
+    tp = session.open_page(cfg.target_url.split("?")[0], PC_1440x900)
+    try:
+        p = tp.page
+        dbg = get_debug_state(p)
+        dims = get_dims(dbg)
+        assert dbg["scene"] == "park" and p.input_value("#sel-wheel") == "48"
+        assert (dims["len"], dims["totalW"], dims["totalH"]) == (146, 145, 84), dims
+        assert get_validation(dbg)["valid"] is True
+        assert p.locator("#sl-len").is_disabled()
+
+        p.click("#btn-fast")
+        _drive(p, "w", "z > 600")
+        p.keyboard.down("w")
+        p.wait_for_timeout(1200)
+        p.keyboard.up("w")
+        assert get_pose(get_debug_state(p))["z"] < 790, "Robot drove into the fountain"
+        _drive(p, "d", "x < -340")
+        _drive(p, "w", "z > 1600")
+        _drive(p, "a", "x > -20")
+        _drive(p, "w", "z > 2750")  # through the main gate onto the avenue
+
+        select_option_strict(p, "#sel-wheel", "80")
+        assert get_dims(get_debug_state(p))["len"] == 220
+        select_option_strict(p, "#sel-wheel", "48")
+        for part in REQUIRED_PART_IDS:
+            click_part_chip(p, part)
+            p.click("#btn-focus-part")
+        tp.assert_clean_runtime()
+    finally:
+        session.close_page(tp)
+
+
+def t4_09(session: E2ESession, cfg: RunConfig) -> None:
+    """T4-09: Park controls on a tablet: time of day, named views, traffic, notes, hide UI, back to the lab."""
+    tp = session.open_page(cfg.target_url.split("?")[0], TAB_LANDSCAPE_1152x720)
+    try:
+        p = tp.page
+        p.click("#time-text")
+        p.click('[data-view="overview"]')
+        p.wait_for_timeout(1500)
+        day = capture_canvas_image(p)
+        assert p.locator(".area-tag:visible").count() >= 5
+        assert p.locator(".dim-tag:visible").count() == 0
+        p.click('[data-hour="20"]')
+        wait_frames(p, 3)
+        assert get_debug_state(p)["hour"] == 20
+        assert pixel_diff_ratio(day, capture_canvas_image(p)) > 0.4, "Night looks like day"
+        p.click("#btn-notes")
+        wait_frames(p, 2)
+        assert p.locator(".area-tag:visible").count() == 0
+        p.click("#btn-traffic")
+        wait_frames(p, 2)
+        assert get_debug_state(p)["traffic"] is False
+        p.click("#btn-hide-ui")
+        assert not p.locator("#touch-joystick").is_visible() and not p.locator("#scene-panel").is_visible()
+        p.click("#btn-hide-ui")
+        assert p.locator("#touch-joystick").is_visible()
+        for view in ("west", "drone", "office", "gate", "dock", "garden", "avenue"):
+            p.click(f'[data-view="{view}"]')
+            p.wait_for_timeout(1200)
+            assert image_std_dev(capture_canvas_image(p)) > 8.0, f"Empty view: {view}"
+        p.click('[data-scene="lab"]')
+        wait_frames(p, 2)
+        assert get_debug_state(p)["scene"] == "lab" and not p.locator("#scene-panel").is_visible()
+        tp.assert_clean_runtime()
+    finally:
+        session.close_page(tp)
+
+
 TIER4_TESTS: list[TestCase] = [
     TestCase("T4-01", 4, "Scenario", "Mechanical Engineer Hardware Fit Audit", t4_01),
     TestCase("T4-02", 4, "Scenario", "Galaxy Tab S10 FE Portrait Offline Multi-Touch Session", t4_02),
@@ -360,4 +442,6 @@ TIER4_TESTS: list[TestCase] = [
     TestCase("T4-05", 4, "Scenario", "HTTP vs file:// Single-File Parity Verification", t4_05),
     TestCase("T4-06", 4, "Scenario", "PC Keyboard Full Mecanum Arena Maneuver", t4_06),
     TestCase("T4-07", 4, "Scenario", "UI Rapid-Change Resilience & Stability Stress", t4_07),
+    TestCase("T4-08", 4, "Scenario", "Smallest robot: first visit and drive out of the park gate", t4_08),
+    TestCase("T4-09", 4, "Scenario", "Park scene controls on a tablet", t4_09),
 ]

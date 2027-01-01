@@ -6,10 +6,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-DEFAULT_HTTP_URL = os.environ.get("E2E_TARGET_URL", "http://localhost:5173/")
+# The suite was written for the Ø60 robot in the lab scene; T4-08 and T4-09 open the real defaults
+BASELINE_QUERY = "?xe=60&canh=lab"
+DEFAULT_HTTP_URL = os.environ.get("E2E_TARGET_URL", "http://localhost:5173/" + BASELINE_QUERY)
 _SINGLE_HTML = REPO_ROOT / "dist-single" / "robot_mecanum_3d_studio.html"
 SINGLE_HTML_PATH = str(_SINGLE_HTML)
-DEFAULT_FILE_URL = _SINGLE_HTML.as_uri()
+DEFAULT_FILE_URL = _SINGLE_HTML.as_uri() + BASELINE_QUERY
 DOCS_MD_PATH = str(REPO_ROOT / "THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md")
 
 CHROME_PATH = os.environ.get("CHROME_PATH") or (

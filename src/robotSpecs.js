@@ -148,7 +148,7 @@ export function computeEnclosureDimensions(cfg = {}) {
   };
 }
 
-function makePlacement(x, y, z, bbox, rotX = 0, rotY = 0, rotZ = 0) {
+export function makePlacement(x, y, z, bbox, rotX = 0, rotY = 0, rotZ = 0) {
   return { x, y, z, rotX, rotY, rotZ, bbox };
 }
 
@@ -248,7 +248,7 @@ function wheelSideGapOffset(dims) {
   return dims.tw - dims.wheelW / 2 - dims.bodyW / 2;
 }
 
-function toAABB(name, item, category = 'module') {
+export function toAABB(name, item, category = 'module') {
   const hw = item.bbox.w / 2;
   const hh = item.bbox.h / 2;
   const hl = item.bbox.l / 2;
@@ -264,7 +264,7 @@ function toAABB(name, item, category = 'module') {
   };
 }
 
-function aabbFromBounds(name, category, minX, maxX, minY, maxY, minZ, maxZ) {
+export function aabbFromBounds(name, category, minX, maxX, minY, maxY, minZ, maxZ) {
   return { name, category, minX, maxX, minY, maxY, minZ, maxZ };
 }
 
@@ -331,7 +331,7 @@ export function getCollidableBoxes(cfg = {}) {
   return { modules, structures, layout };
 }
 
-function aabbOverlapDepth(a, b) {
+export function aabbOverlapDepth(a, b) {
   const ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
   const oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
   const oz = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
@@ -341,7 +341,7 @@ function aabbOverlapDepth(a, b) {
   return null;
 }
 
-function aabbDistance3D(a, b) {
+export function aabbDistance3D(a, b) {
   const dx = Math.max(0, a.minX - b.maxX, b.minX - a.maxX);
   const dy = Math.max(0, a.minY - b.maxY, b.minY - a.maxY);
   const dz = Math.max(0, a.minZ - b.maxZ, b.minZ - a.maxZ);

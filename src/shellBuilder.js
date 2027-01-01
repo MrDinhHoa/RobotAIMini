@@ -29,7 +29,7 @@ export function normalizeExtrudeUVs(geo, scale = 0.01) {
   return geo;
 }
 
-function makeRoundedRectShape(w, h, rTop, rBot = rTop, cx = 0, cy = 0) {
+export function makeRoundedRectShape(w, h, rTop, rBot = rTop, cx = 0, cy = 0) {
   const s = new THREE.Shape();
   const x0 = cx - w / 2;
   const x1 = cx + w / 2;
@@ -50,7 +50,7 @@ function makeRoundedRectShape(w, h, rTop, rBot = rTop, cx = 0, cy = 0) {
   return s;
 }
 
-function makeRoundedRectHole(w, h, rTop, rBot = rTop, cx = 0, cy = 0) {
+export function makeRoundedRectHole(w, h, rTop, rBot = rTop, cx = 0, cy = 0) {
   const p = new THREE.Path();
   const x0 = cx - w / 2;
   const x1 = cx + w / 2;
@@ -72,7 +72,7 @@ function makeRoundedRectHole(w, h, rTop, rBot = rTop, cx = 0, cy = 0) {
   return p;
 }
 
-function makeCircleHole(cx, cy, radius) {
+export function makeCircleHole(cx, cy, radius) {
   const p = new THREE.Path();
   p.absarc(cx, cy, radius, 0, Math.PI * 2, true);
   return p;
@@ -430,6 +430,40 @@ export function disposeProceduralTextures() {
     }
   }
   cachedTextures = null;
+}
+
+/** Tags every shell mesh and records the pristine state that setShellMode() restores. */
+export function registerShell(gShell) {
+  const materialStates = new Map();
+  const meshStates = new Map();
+
+  gShell.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.userData.partId = 'shell';
+    const shouldCast = !obj.userData.noCastShadow;
+    obj.castShadow = shouldCast;
+    obj.receiveShadow = true;
+
+    meshStates.set(obj, {
+      visible: obj.visible,
+      castShadow: shouldCast,
+      receiveShadow: obj.receiveShadow,
+      raycast: obj.raycast,
+    });
+
+    const mat = obj.material;
+    if (mat && !Array.isArray(mat) && !materialStates.has(mat)) {
+      materialStates.set(mat, {
+        transparent: mat.transparent,
+        opacity: mat.opacity,
+        depthWrite: mat.depthWrite,
+        wireframe: mat.wireframe,
+        side: mat.side,
+      });
+    }
+  });
+
+  return { materialStates, meshStates };
 }
 
 /**
@@ -1276,34 +1310,7 @@ export function buildGameShell(cfg, layout, textures = null) {
   // ---------------------------------------------------------------------------
   // Tag every shell mesh, record immutable materialStates & meshStates
   // ---------------------------------------------------------------------------
-  const materialStates = new Map();
-  const meshStates = new Map();
-
-  gShell.traverse((obj) => {
-    if (!obj.isMesh) return;
-    obj.userData.partId = 'shell';
-    const shouldCast = !obj.userData.noCastShadow;
-    obj.castShadow = shouldCast;
-    obj.receiveShadow = true;
-
-    meshStates.set(obj, {
-      visible: obj.visible,
-      castShadow: shouldCast,
-      receiveShadow: obj.receiveShadow,
-      raycast: obj.raycast,
-    });
-
-    const mat = obj.material;
-    if (mat && !Array.isArray(mat) && !materialStates.has(mat)) {
-      materialStates.set(mat, {
-        transparent: mat.transparent,
-        opacity: mat.opacity,
-        depthWrite: mat.depthWrite,
-        wireframe: mat.wireframe,
-        side: mat.side,
-      });
-    }
-  });
+  const { materialStates, meshStates } = registerShell(gShell);
 
   const cutawayHide = new Set([upperHoodGroup, grilleGroup, sidePodsRight, rightRailGroup]);
 

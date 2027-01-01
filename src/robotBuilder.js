@@ -113,7 +113,7 @@ export const PARTS_INFO = [
   },
 ];
 
-function tagPart(obj, partId, partGroups = null) {
+export function tagPart(obj, partId, partGroups = null) {
   if (partGroups && partId) {
     if (!partGroups[partId]) partGroups[partId] = [];
     partGroups[partId].push(obj);
@@ -186,10 +186,12 @@ function makeRoundedRectHole(w, h, r) {
   return p;
 }
 
-function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = null) {
+export function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = null) {
   const shape = makeRoundedRectShape(widthX, lengthZ, 10);
   if (cutout) {
-    shape.holes.push(makeRoundedRectHole(cutout.w, cutout.l, cutout.r ?? 4));
+    const hole = makeRoundedRectHole(cutout.w, cutout.l, cutout.r ?? 4);
+    // Shape +Y becomes world +Z after the rotation below
+    shape.holes.push(new THREE.Path(hole.getPoints(6).map((p) => new THREE.Vector2(p.x, p.y + (cutout.dz ?? 0)))));
   }
   const bevel = 0.2;
   const depth = Math.max(0.5, thickness - bevel * 2);
@@ -225,7 +227,7 @@ function createAcrylicPlate(lengthZ, widthX, thickness = 2.5, cutout = null) {
   return mesh;
 }
 
-function createSunkenBatteryBay(dims) {
+export function createSunkenBatteryBay(dims) {
   const g = new THREE.Group();
   const bayMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.15 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.2 });
@@ -258,7 +260,7 @@ function createSunkenBatteryBay(dims) {
   return g;
 }
 
-function createStandoff(height) {
+export function createStandoff(height) {
   const g = new THREE.Group();
   const brass = new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.85, roughness: 0.25 });
   const steel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2 });
@@ -276,7 +278,7 @@ function createStandoff(height) {
   return g;
 }
 
-function createMecanumWheel(dia, width, rollerSign) {
+export function createMecanumWheel(dia, width, rollerSign) {
   const group = new THREE.Group();
   const r = dia / 2;
   const rHub = r * 0.68;
@@ -310,7 +312,7 @@ function createMecanumWheel(dia, width, rollerSign) {
   group.add(hubCap);
 
   const rollerLen = width * 0.92;
-  const rollerMaxR = dia === 60 ? 5.6 : 7.4;
+  const rollerMaxR = dia === 48 ? 4.6 : dia === 60 ? 5.6 : 7.4;
   const pts = [];
   for (let i = 0; i <= 8; i++) {
     const t = i / 8;
@@ -321,7 +323,7 @@ function createMecanumWheel(dia, width, rollerSign) {
   }
   const rollerGeo = new THREE.LatheGeometry(pts, 12);
 
-  const numRollers = dia === 60 ? 9 : 11;
+  const numRollers = dia === 48 ? 8 : dia === 60 ? 9 : 11;
   const rollerOrbitR = r - rollerMaxR * 0.85;
   for (let i = 0; i < numRollers; i++) {
     const theta = (i / numRollers) * Math.PI * 2;
@@ -416,7 +418,7 @@ function createGearedMotor(is370, sideSign) {
   return g;
 }
 
-function createBatteryPack2S() {
+export function createBatteryPack2S() {
   const g = new THREE.Group();
   const holderMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
   const cellMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.25, roughness: 0.35 });
@@ -543,7 +545,7 @@ function createRearChargePortMesh() {
   return g;
 }
 
-function createESP32Board(isS3) {
+export function createESP32Board(isS3) {
   const g = new THREE.Group();
   const len = isS3 ? 58 : 54;
   const wid = 28;
@@ -615,7 +617,7 @@ function createESP32Board(isS3) {
   return g;
 }
 
-function createHCSR04() {
+export function createHCSR04() {
   const g = new THREE.Group();
   const bluePcb = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 });
   const alu = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 });
@@ -642,7 +644,7 @@ function createHCSR04() {
   return g;
 }
 
-function createOLEDAndAudioHead(layout, dims, partGroups) {
+export function createOLEDAndAudioHead(layout, dims, partGroups) {
   const g = new THREE.Group();
   const darkHousing = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.12 });
   const podWallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.2 });
@@ -894,11 +896,46 @@ function createOLEDAndAudioHead(layout, dims, partGroups) {
   return { headGroup: g, updateOLED };
 }
 
-function createWire(pts, color) {
+export function createWire(pts, color) {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
   const geo = new THREE.TubeGeometry(curve, 16, 0.9, 6, false);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
   return new THREE.Mesh(geo, mat);
+}
+
+/** Returns the function that recolours the chin and rear status LEDs of a shell. */
+export function makeStatusLeds({ chinLedMat, rearLedMat }) {
+  return function updateStatusLEDs(mode = 'idle') {
+    const m = String(mode || 'idle').toLowerCase();
+    let colorHex = 0x22d3ee;
+    let emissiveHex = 0x0891b2;
+    let intensity = 1.75;
+
+    if (m === 'alert' || m === 'estop') {
+      colorHex = 0xef4444;
+      emissiveHex = 0xdc2626;
+      intensity = 2.6;
+    } else if (m === 'xbox') {
+      colorHex = 0x22c55e;
+      emissiveHex = 0x16a34a;
+      intensity = 2.2;
+    } else if (m === 'active' || m === 'happy' || m === 'ready') {
+      colorHex = 0x38bdf8;
+      emissiveHex = 0x0ea5e9;
+      intensity = 2.3;
+    } else if (m === 'sleep') {
+      colorHex = 0x22d3ee;
+      emissiveHex = 0x0891b2;
+      intensity = 1.35;
+    }
+
+    for (const mat of [chinLedMat, rearLedMat]) {
+      if (!mat) continue;
+      mat.color.setHex(colorHex);
+      mat.emissive.setHex(emissiveHex);
+      mat.emissiveIntensity = intensity;
+    }
+  };
 }
 
 export function buildRobotModel(cfg = {}) {
@@ -1116,39 +1153,7 @@ export function buildRobotModel(cfg = {}) {
   ];
   for (const ws of wireSpecs) gWires.add(createWire(ws.pts, ws.col));
 
-  function updateStatusLEDs(mode = 'idle') {
-    const { chinLedMat, rearLedMat } = shellCtx;
-    const m = String(mode || 'idle').toLowerCase();
-    let colorHex = 0x22d3ee;
-    let emissiveHex = 0x0891b2;
-    let intensity = 1.75;
-
-    if (m === 'alert' || m === 'estop') {
-      colorHex = 0xef4444;
-      emissiveHex = 0xdc2626;
-      intensity = 2.6;
-    } else if (m === 'xbox') {
-      colorHex = 0x22c55e;
-      emissiveHex = 0x16a34a;
-      intensity = 2.2;
-    } else if (m === 'active' || m === 'happy' || m === 'ready') {
-      colorHex = 0x38bdf8;
-      emissiveHex = 0x0ea5e9;
-      intensity = 2.3;
-    } else if (m === 'sleep') {
-      colorHex = 0x22d3ee;
-      emissiveHex = 0x0891b2;
-      intensity = 1.35;
-    }
-
-    for (const mat of [chinLedMat, rearLedMat]) {
-      if (!mat) continue;
-      mat.color.setHex(colorHex);
-      mat.emissive.setHex(emissiveHex);
-      mat.emissiveIntensity = intensity;
-    }
-  }
-
+  const updateStatusLEDs = makeStatusLeds(shellCtx);
   updateStatusLEDs('ready');
 
   return {

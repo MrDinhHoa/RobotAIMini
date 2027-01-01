@@ -6,7 +6,10 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PARTS_INFO, buildRobotModel } from './robotBuilder.js';
+import { buildCompactRobot, COMPACT_PARTS_INFO } from './compactBuilder.js';
 import { computeMecanumWheelSpeeds } from './robotSpecs.js';
+import { AREAS, M, VIEWS, createEnvironment, timeLabel } from './environment.js';
+import { stackLabel } from './labelStack.js';
 import { createProceduralTextures, setShellMode } from './shellBuilder.js';
 
 // ---------- DOM Elements ----------
@@ -29,6 +32,16 @@ const selShellMode = document.getElementById('sel-shell-mode');
 const selQuality = document.getElementById('sel-quality');
 const joystickEl = document.getElementById('touch-joystick');
 const knobEl = document.getElementById('joystick-knob');
+
+const scenePanelEl = document.getElementById('scene-panel');
+const slTime = document.getElementById('sl-time');
+const timeTextEl = document.getElementById('time-text');
+const btnTraffic = document.getElementById('btn-traffic');
+const btnNotes = document.getElementById('btn-notes');
+const btnFast = document.getElementById('btn-fast');
+const btnHideUi = document.getElementById('btn-hide-ui');
+const areaLabelsEl = document.getElementById('area-labels');
+const viewChipsEl = document.getElementById('view-chips');
 
 const slExplode = document.getElementById('sl-explode');
 const valExplode = document.getElementById('val-explode');
@@ -108,24 +121,46 @@ scene.add(keyLight);
 scene.add(keyLight.target);
 
 const lightBasisObj = new THREE.Object3D();
-lightBasisObj.position.copy(KEY_LIGHT_OFFSET);
-lightBasisObj.lookAt(0, 0, 0);
-lightBasisObj.updateMatrixWorld();
-const lightRight = new THREE.Vector3().setFromMatrixColumn(lightBasisObj.matrixWorld, 0).normalize();
-const lightUp = new THREE.Vector3().setFromMatrixColumn(lightBasisObj.matrixWorld, 1).normalize();
-const lightForward = new THREE.Vector3().setFromMatrixColumn(lightBasisObj.matrixWorld, 2).normalize();
-const SHADOW_TEXEL = (dShadow * 2) / 2048;
+const lightOffset = KEY_LIGHT_OFFSET.clone();
+const lightRight = new THREE.Vector3();
+const lightUp = new THREE.Vector3();
+const lightForward = new THREE.Vector3();
+let shadowTexel = (dShadow * 2) / 2048;
+let shadowHalf = dShadow;
+
+function setKeyLightOffset(offset) {
+  lightOffset.copy(offset);
+  lightBasisObj.position.copy(offset);
+  lightBasisObj.lookAt(0, 0, 0);
+  lightBasisObj.updateMatrixWorld();
+  lightBasisObj.matrixWorld.extractBasis(lightRight, lightUp, lightForward);
+}
+setKeyLightOffset(KEY_LIGHT_OFFSET);
+
+/** Half-width of the shadowed square, in mm. Bias grows with texel size to avoid acne. */
+function setShadowExtent(half, near, far) {
+  shadowHalf = half;
+  shadowTexel = (half * 2) / 2048;
+  const cam = keyLight.shadow.camera;
+  cam.left = cam.bottom = -half;
+  cam.right = cam.top = half;
+  cam.near = near;
+  cam.far = far;
+  cam.updateProjectionMatrix();
+  keyLight.shadow.normalBias = Math.max(0.6, shadowTexel * 1.5);
+  keyLight.shadow.bias = -0.54 / (far - near);
+}
 
 function updateKeyLightShadow(tx, tz) {
-  const rx = Math.round((tx * lightRight.x + tz * lightRight.z) / SHADOW_TEXEL) * SHADOW_TEXEL;
-  const ry = Math.round((tx * lightUp.x + tz * lightUp.z) / SHADOW_TEXEL) * SHADOW_TEXEL;
+  const rx = Math.round((tx * lightRight.x + tz * lightRight.z) / shadowTexel) * shadowTexel;
+  const ry = Math.round((tx * lightUp.x + tz * lightUp.z) / shadowTexel) * shadowTexel;
   const rz = tx * lightForward.x + tz * lightForward.z;
   keyLight.target.position.set(
     rx * lightRight.x + ry * lightUp.x + rz * lightForward.x,
     rx * lightRight.y + ry * lightUp.y + rz * lightForward.y,
     rx * lightRight.z + ry * lightUp.z + rz * lightForward.z
   );
-  keyLight.position.copy(keyLight.target.position).add(KEY_LIGHT_OFFSET);
+  keyLight.position.copy(keyLight.target.position).add(lightOffset);
   keyLight.target.updateMatrixWorld();
 }
 updateKeyLightShadow(0, 0);
@@ -140,6 +175,8 @@ scene.add(fillLight);
 
 // Studio floor + procedural workbench soldering mat + 100mm calibration grid
 const studioTextures = createProceduralTextures();
+const studioGroup = new THREE.Group();
+scene.add(studioGroup);
 const floorGeo = new THREE.PlaneGeometry(3200, 3200);
 const floorMat = new THREE.MeshStandardMaterial({
   color: 0x0a0f18,
@@ -149,7 +186,7 @@ const floorMat = new THREE.MeshStandardMaterial({
 const floorMesh = new THREE.Mesh(floorGeo, floorMat);
 floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.receiveShadow = true;
-scene.add(floorMesh);
+studioGroup.add(floorMesh);
 
 if (studioTextures.deskMatMap) {
   studioTextures.deskMatMap.colorSpace = THREE.SRGBColorSpace;
@@ -166,14 +203,14 @@ if (studioTextures.deskMatMap) {
   deskMatMesh.rotation.x = -Math.PI / 2;
   deskMatMesh.position.y = 0.08;
   deskMatMesh.receiveShadow = true;
-  scene.add(deskMatMesh);
+  studioGroup.add(deskMatMesh);
 }
 
 const grid = new THREE.GridHelper(2400, 24, 0x1e3a5f, 0x142238); // 2400mm / 24 = 100mm/cell
 grid.position.y = 0.2;
 grid.material.transparent = true;
 grid.material.opacity = 0.26;
-scene.add(grid);
+studioGroup.add(grid);
 
 // Subtle yaw-synced radial contact shadow under chassis
 function createContactShadowTexture() {
@@ -230,6 +267,12 @@ function disposeComposer() {
   bloomAvailable = false;
 }
 
+/** Sunlit white walls would glow at the lab threshold, so daylight needs a much higher one. */
+let daylight = 0;
+function updateBloom() {
+  if (bloomPass) bloomPass.threshold = 1.18 + daylight * 5;
+}
+
 function initComposer(w, h) {
   disposeComposer();
   try {
@@ -245,6 +288,7 @@ function initComposer(w, h) {
     composer.addPass(bloomPass);
     composer.addPass(outputPass);
     bloomAvailable = true;
+    updateBloom();
   } catch (err) {
     console.warn('EffectComposer init failed, falling back to direct renderer:', err);
     disposeComposer();
@@ -263,10 +307,15 @@ const trailLine = new THREE.Line(trailGeo, trailMat);
 scene.add(trailLine);
 
 // ---------- App & Robot State ----------
+// ?xe=48|60|80 and ?canh=lab|park choose what opens first
+const query = new URLSearchParams(location.search);
 const state = {
   len: 220,
   width: 156,
-  wheelDia: 60,
+  wheelDia: [48, 60, 80].includes(Number(query.get('xe'))) ? Number(query.get('xe')) : 48,
+  scene: 'lab',
+  fast: false,
+  notes: true,
   explode: 0,
   shellMode: 'solid',
   qualityMode: 'high',
@@ -292,6 +341,9 @@ const state = {
 };
 
 let robot = null;
+let park = null; // industrial park, built the first time it is opened
+const isCompact = () => state.wheelDia === 48;
+const partsInfo = () => (isCompact() ? COMPACT_PARTS_INFO : PARTS_INFO);
 let dimGroup = null;
 let dimAnchors = [];
 let dimTags = [];
@@ -315,6 +367,9 @@ let lastWheelSpeeds = { fl: 0, fr: 0, rl: 0, rr: 0 };
 function updateDebugSnapshot() {
   if (!robot) return;
   window.__ROBOT_STUDIO_DEBUG__ = {
+    scene: state.scene,
+    hour: park?.hour ?? null,
+    traffic: park?.traffic ?? null,
     dims: robot.dims,
     validation: robot.validation,
     shellMode: state.shellMode,
@@ -366,10 +421,10 @@ function getPartBoxes(id) {
   const map = {
     mecanum: ['drive', [['Bánh', L.wheels.fr], ['', L.wheels.fl], ['', L.wheels.rl], ['', L.wheels.rr]]],
     battery: ['deck1', [['Pin 2S + BMS', L.battery]]],
-    buck: ['deck1', [['LM2596S', L.buck]]],
-    driver: ['deck1', [['TB6612FNG', L.driver1], ['', L.driver2]]],
+    buck: ['deck1', [[isCompact() ? 'MP1584EN' : 'LM2596S', L.buck]]],
+    driver: ['deck1', [[isCompact() ? 'DRV8833' : 'TB6612FNG', L.driver1], ['', L.driver2]]],
     hcsr04: ['deck1', [['HC-SR04', L.hcsr04]]],
-    esp32: ['deck2', [['ESP32 WROOM-32', L.esp32]]],
+    esp32: ['deck2', [[isCompact() ? 'ESP32-S3-Zero' : 'ESP32 WROOM-32', L.esp32]]],
     s3: ['deck2', [['ESP32-S3', L.s3]]],
     oled: ['head', [['OLED 1.3"', L.oled]]],
     audio: ['head', [['Hộp loa 2828', L.acousticPod], ['MAX98357A', L.amp], ['INMP441', L.inmp441]]],
@@ -470,11 +525,9 @@ function rebuildRobot() {
     scene.remove(robot.root);
     disposeTree(robot.root);
   }
-  robot = buildRobotModel({
-    len: state.len,
-    width: state.width,
-    wheelDia: state.wheelDia,
-  });
+  robot = isCompact()
+    ? buildCompactRobot()
+    : buildRobotModel({ len: state.len, width: state.width, wheelDia: state.wheelDia });
   enableShadowsAndStoreEmissive(robot.root);
   robot.root.position.set(state.x, 0, state.z);
   robot.root.rotation.y = state.yaw;
@@ -512,15 +565,19 @@ function updateDimsHUD() {
   if (!robot) return;
   const d = robot.dims;
   hudDimsEl.textContent =
-    `Khung: ${d.len}×${d.width}mm | Phủ bánh: ${d.len}×${d.totalW}mm | Cao: ${d.totalH}mm | Gầm: ${d.clearance}mm | Lưới: 100mm`;
+    `Khung: ${d.len}×${d.width}mm | Phủ bánh: ${d.len}×${d.totalW}mm | Cao: ${d.totalH}mm | Gầm: ${d.clearance}mm | ${state.scene === 'park' ? 'Sa bàn 1:20' : 'Lưới: 100mm'}`;
+
+  const hw = isCompact()
+    ? { post: 'M3 × 12', brain: 'ESP32-S3-Zero', buck: 'MP1584EN', driver: 'DRV8833' }
+    : { post: 'M3 × 19.5', brain: 'ESP32', buck: 'LM2596S', driver: 'TB6612FNG' };
 
   specsListEl.innerHTML = `
     <div><strong>Vỏ ngoài:</strong> ${d.len} × ${d.railW} × ${d.totalH} mm, vách ${d.wallThickness} mm, dung sai in ${d.tolerance} mm</div>
     <div><strong>Phủ ngoài 4 bánh:</strong> ${d.len} × ${d.totalW} mm (trục cơ sở ${d.wheelbase} mm)</div>
     <div><strong>Khoảng sáng gầm:</strong> ${d.clearance} mm</div>
-    <div><strong>Khung 2 tầng:</strong> tấm dày 2.5 mm, 4 trụ đồng M3 × 19.5 mm</div>
-    <div><strong>2 bộ não:</strong> ESP32 (tay cầm Xbox + 4 kênh PWM) ↔ UART ↔ ESP32-S3 (Xiaozhi AI ↔ NAS DS224+)</div>
-    <div><strong>Nguồn:</strong> Pin 2S 18650 (7.4 V) → LM2596S 5 V 3 A cho mạch; TB6612FNG lấy thẳng 7.4 V cho motor</div>
+    <div><strong>Khung 2 tầng:</strong> tấm dày 2.5 mm, 4 trụ đồng ${hw.post} mm</div>
+    <div><strong>2 bộ não:</strong> ${hw.brain} (tay cầm Xbox + 4 kênh PWM) ↔ UART ↔ ESP32-S3 (Xiaozhi AI ↔ NAS DS224+)</div>
+    <div><strong>Nguồn:</strong> Pin 2S 18650 (7.4 V) → ${hw.buck} 5 V cho mạch; ${hw.driver} lấy thẳng 7.4 V cho motor</div>
   `;
   renderLayoutReport();
 }
@@ -531,6 +588,13 @@ const CLEARANCE_ROWS = [
   ['driverTopAirflowMm', 'Khe thoáng trên TB6612FNG', 4],
   ['minRfKeepoutMm', 'Ăng-ten ↔ linh kiện gần nhất', 12],
   ['hcsr04FovClearMm', 'Góc quét HC-SR04 ↔ vật cản', 0],
+];
+const COMPACT_CLEARANCE_ROWS = [
+  ['wheelSideGapMm', 'Bánh xe ↔ thành vỏ', 2],
+  ['motorToDeck1YClearanceMm', 'Motor ↔ đáy tầng 1', 1],
+  ['driverTopAirflowMm', 'Khe thoáng trên DRV8833', 4],
+  ['minRfKeepoutMm', 'Ăng-ten ↔ linh kiện gần nhất', 10],
+  ['hcsr04FloorMarginMm', 'Tia HC-SR04 ↔ mặt sàn (ở 50 mm)', 0],
 ];
 
 function renderLayoutReport() {
@@ -550,7 +614,7 @@ function renderLayoutReport() {
     row.append(a, b);
     specsLayoutEl.append(row);
   };
-  for (const [key, label, min] of CLEARANCE_ROWS) {
+  for (const [key, label, min] of isCompact() ? COMPACT_CLEARANCE_ROWS : CLEARANCE_ROWS) {
     addRow(label, `${clearances[key].toFixed(1)} mm${min ? ` (cần ≥ ${min})` : ''}`);
   }
   for (const w of warnings) addRow(w, '');
@@ -559,7 +623,7 @@ function renderLayoutReport() {
 // ---------- Part Inspector & Highlight ----------
 function renderPartChips() {
   partChipsEl.innerHTML = '';
-  for (const p of PARTS_INFO) {
+  for (const p of partsInfo()) {
     const btn = document.createElement('button');
     btn.className = 'part-btn';
     btn.dataset.part = p.id;
@@ -592,7 +656,7 @@ function applyPartHighlight() {
 
 function selectPart(id) {
   state.selectedPart = id;
-  const info = PARTS_INFO.find((p) => p.id === id) || PARTS_INFO[0];
+  const info = partsInfo().find((p) => p.id === id) || partsInfo()[0];
   for (const btn of partChipsEl.querySelectorAll('.part-btn')) {
     btn.classList.toggle('active', btn.dataset.part === info.id);
     if (btn.dataset.part === info.id) {
@@ -657,14 +721,16 @@ canvas.addEventListener('pointerup', (e) => {
 // ---------- Camera Presets ----------
 const CAM_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
 let camTween = null;
+let camMs = CAM_MS;
 
-function flyCamera(pos, target) {
+function flyCamera(pos, target, ms = 350) {
+  camMs = CAM_MS && ms;
   camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now() };
   if (CAM_MS === 0) stepCamera(Infinity);
 }
 function stepCamera(now) {
   if (!camTween) return;
-  const k = Math.min(1, (now - camTween.start) / Math.max(1, CAM_MS));
+  const k = Math.min(1, (now - camTween.start) / Math.max(1, camMs));
   const e = 1 - (1 - Math.max(0, k)) ** 3;
   camera.position.lerpVectors(camTween.p0, camTween.p1, e);
   controls.target.lerpVectors(camTween.t0, camTween.t1, e);
@@ -698,9 +764,11 @@ function setCameraPreset(preset) {
   activePreset = preset;
   document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === preset));
   // Step back on narrow canvases and when the exploded stack gets tall
-  const fit = Math.max(1, 1.45 / camera.aspect) * (1 + state.explode * 0.011);
-  const target = new THREE.Vector3(state.x, cfg.y + state.explode * 1.25, state.z);
+  const size = isCompact() ? 0.7 : 1;
+  const fit = size * Math.max(1, 1.45 / camera.aspect) * (1 + state.explode * 0.011);
+  const target = new THREE.Vector3(state.x, cfg.y * size + state.explode * 1.25, state.z);
   const pos = new THREE.Vector3(...cfg.pos).multiplyScalar(fit).applyAxisAngle(Y_AXIS, state.yaw).add(target);
+  viewChipsEl.querySelectorAll('.active').forEach((b) => b.classList.remove('active'));
   flyCamera(pos, target);
 }
 
@@ -769,6 +837,7 @@ selQuality.addEventListener('change', () => {
   state.qualityMode = selQuality.value;
   keyLight.castShadow = state.qualityMode === 'high';
   if (state.qualityMode === 'eco') disposeComposer();
+  park?.setDetail(state.qualityMode === 'high');
   resizeRenderer();
   updateDebugSnapshot();
 });
@@ -783,9 +852,20 @@ slExplode.addEventListener('input', () => {
 
 selWheel.addEventListener('change', () => {
   state.wheelDia = Number(selWheel.value);
-  valWheel.textContent = `${state.wheelDia} mm`;
-  rebuildRobot();
+  onWheelChanged();
+  if (robotBlocked(state.x, state.z)) btnReset.click(); // a bigger body may no longer fit here
+  if (activePreset) setCameraPreset(activePreset);
 });
+
+function onWheelChanged() {
+  selWheel.value = String(state.wheelDia);
+  valWheel.textContent = `${state.wheelDia} mm`;
+  slLen.disabled = isCompact();
+  rebuildRobot();
+  valLen.textContent = `${robot.dims.len} mm`;
+  renderPartChips();
+  selectPart(state.selectedPart);
+}
 
 slLen.addEventListener('input', () => {
   state.len = Number(slLen.value);
@@ -823,7 +903,7 @@ btnReset.addEventListener('click', () => {
   state.lastActivityAt = performance.now();
   trailPoints.length = 0;
   trailGeo.setDrawRange(0, 0);
-  updateKeyLightShadow(0, 0);
+  if (state.scene === 'lab') updateKeyLightShadow(0, 0);
   contactShadowGroup.position.set(0, 0, 0);
   contactShadowGroup.rotation.y = 0;
   if (robot) {
@@ -1093,6 +1173,10 @@ resizeObserver.observe(canvasWrap);
 
 function projectDimLabels() {
   if (!robot || !chkDims.checked) return;
+  // From far away the robot is tiny and its dimensions would only cover the scene
+  const near = camera.position.distanceTo(robot.root.position) < 1500;
+  dimLabelsEl.style.display = near ? 'block' : 'none';
+  if (!near) return;
   const w = canvasWrap.clientWidth;
   const h = canvasWrap.clientHeight;
   const worldVec = projVec;
@@ -1107,20 +1191,187 @@ function projectDimLabels() {
       continue;
     }
     const sx = (worldVec.x * 0.5 + 0.5) * w;
-    let sy = (-worldVec.y * 0.5 + 0.5) * h;
     tag.style.display = 'block';
-    // Stack labels upward instead of letting them cover each other
     const halfTag = tag.offsetWidth / 2;
-    for (let n = 0; n < placed.length; n++) {
-      const q = placed[n];
-      if (Math.abs(q.x - sx) < q.half + halfTag && Math.abs(q.y - sy) < 24) {
-        sy = q.y - 24;
-        n = -1;
-      }
-    }
+    const sy = stackLabel(placed, sx, (-worldVec.y * 0.5 + 0.5) * h, halfTag);
     placed.push({ x: sx, y: sy, half: halfTag });
     tag.style.left = `${sx}px`;
     tag.style.top = `${sy}px`;
+  }
+}
+
+// ---------- Scenes: dark lab <-> industrial park ----------
+const robotRadius = () => Math.max(robot.dims.totalW, robot.dims.len) * 0.48;
+
+function robotBlocked(x, z) {
+  if (state.scene === 'park') return park.blocked(x, z, robotRadius());
+  return Math.abs(x) > 1050 || Math.abs(z) > 1050;
+}
+/** Splits a step into the part that is free of obstacles, sliding along walls. */
+function allowedMove(dx, dz) {
+  const okX = !robotBlocked(state.x + dx, state.z);
+  const mx = okX ? dx : 0;
+  return [mx, robotBlocked(state.x + mx, state.z + dz) ? 0 : dz];
+}
+
+function applyTimeOfDay(hour) {
+  const L = park.setTime(hour);
+  slTime.value = String(hour);
+  const [clock, part] = timeLabel(hour);
+  timeTextEl.innerHTML = `<strong>${clock}</strong> ${part}`;
+  document.querySelectorAll('[data-hour]').forEach((b) => b.classList.toggle('active', Number(b.dataset.hour) === hour));
+  keyLight.color.copy(L.sun);
+  keyLight.intensity = L.power;
+  hemiLight.color.copy(L.zenith).lerp(L.horizon, 0.5);
+  hemiLight.groundColor.set(0x59604a);
+  hemiLight.intensity = L.ambient * 1.5;
+  scene.environmentIntensity = 0.12 + 0.34 * L.ambient;
+  daylight = 1 - L.night;
+  updateBloom();
+  scene.fog.color.copy(L.horizon);
+  scene.background.copy(L.horizon);
+  setKeyLightOffset(L.sunDir);
+  parkShadowHalf = 0; // recompute with the new sun direction
+  updateDebugSnapshot();
+}
+
+let parkShadowHalf = 0;
+function stepPark(dt, now) {
+  controls.target.y = Math.max(0, Math.min(1500, controls.target.y));
+  const dist = camera.position.distanceTo(controls.target);
+  const near = Math.min(60, Math.max(1, dist * 0.02));
+  if (Math.abs(near - camera.near) > camera.near * 0.1) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+  // Shadow map covers what is on screen: sharp near the robot, wide for the overview
+  const half = Math.min(5200, 240 * 1.5 ** Math.max(0, Math.ceil(Math.log(dist / 430) / Math.log(1.5))));
+  if (half !== parkShadowHalf) {
+    parkShadowHalf = half;
+    const reach = half * 2 + 900;
+    setShadowExtent(half, 10, reach * 2 + half);
+    lightOffset.setLength(reach);
+  }
+  updateKeyLightShadow(controls.target.x, controls.target.z);
+  park.update(dt, now * 0.001, state.x, state.z, robotRadius());
+}
+
+function setScene(name) {
+  const toPark = name === 'park';
+  if (toPark && !park) {
+    park = createEnvironment();
+    scene.add(park.root);
+    park.setDetail(state.qualityMode === 'high');
+  }
+  state.scene = toPark ? 'park' : 'lab';
+  studioGroup.visible = !toPark;
+  if (park) park.root.visible = toPark;
+  rimLight.visible = fillLight.visible = !toPark;
+  canvasWrap.classList.toggle('park', toPark);
+  scenePanelEl.hidden = viewChipsEl.hidden = areaLabelsEl.hidden = !toPark;
+  document.querySelectorAll('[data-scene]').forEach((b) => b.classList.toggle('active', b.dataset.scene === state.scene));
+  controls.maxDistance = toPark ? 11000 : 1100;
+  camera.far = toPark ? 45000 : 4000;
+  camera.near = 1;
+  camera.updateProjectionMatrix();
+  scene.fog.near = toPark ? 11000 : 900;
+  scene.fog.far = toPark ? 30000 : 2400;
+  if (toPark) {
+    applyTimeOfDay(park.hour);
+  } else {
+    setFast(false);
+    daylight = 0;
+    updateBloom();
+    scene.background.set(0x090f1d);
+    scene.fog.color.set(0x090f1d);
+    scene.environmentIntensity = 0.58;
+    hemiLight.color.set(0xdbeafe);
+    hemiLight.groundColor.set(0x0f172a);
+    hemiLight.intensity = 0.55;
+    keyLight.color.set(0xfffaf2);
+    keyLight.intensity = 1.72;
+    setKeyLightOffset(KEY_LIGHT_OFFSET);
+    setShadowExtent(dShadow, 50, 1400);
+    updateKeyLightShadow(state.x, state.z);
+  }
+  if (robot) {
+    if (robotBlocked(state.x, state.z)) btnReset.click();
+    updateDimsHUD();
+    setCameraPreset('iso');
+  }
+}
+
+function setFast(on) {
+  state.fast = on;
+  btnFast.setAttribute('aria-pressed', String(on));
+}
+document.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => setScene(b.dataset.scene)));
+document.querySelectorAll('[data-hour]').forEach((b) => b.addEventListener('click', () => applyTimeOfDay(Number(b.dataset.hour))));
+slTime.addEventListener('input', () => applyTimeOfDay(Number(slTime.value)));
+btnFast.addEventListener('click', () => setFast(!state.fast));
+btnTraffic.addEventListener('click', () => {
+  park.setTraffic(!park.traffic);
+  btnTraffic.setAttribute('aria-pressed', String(park.traffic));
+});
+btnNotes.addEventListener('click', () => {
+  state.notes = !state.notes;
+  btnNotes.setAttribute('aria-pressed', String(state.notes));
+});
+// The panel would cover the robot on a tablet, so it starts folded there
+function foldScenePanel(fold) {
+  scenePanelEl.classList.toggle('folded', fold);
+  timeTextEl.setAttribute('aria-expanded', String(!fold));
+}
+timeTextEl.addEventListener('click', () => foldScenePanel(!scenePanelEl.classList.contains('folded')));
+foldScenePanel(window.matchMedia('(pointer: coarse), (max-width: 700px)').matches);
+btnHideUi.addEventListener('click', () => {
+  const clean = canvasWrap.classList.toggle('clean');
+  btnHideUi.textContent = clean ? 'Hiện giao diện' : 'Ẩn giao diện';
+});
+
+for (const v of VIEWS) {
+  const btn = document.createElement('button');
+  btn.className = 'view-btn';
+  btn.dataset.view = v.id;
+  btn.textContent = v.name;
+  btn.addEventListener('click', () => {
+    activePreset = null;
+    document.querySelectorAll('[data-cam], .view-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    const target = new THREE.Vector3(...v.target).multiplyScalar(M);
+    const fit = Math.max(1, 1.5 / camera.aspect);
+    flyCamera(new THREE.Vector3(...v.pos).multiplyScalar(M).sub(target).multiplyScalar(fit).add(target), target, 1100);
+  });
+  viewChipsEl.append(btn);
+}
+
+const areaTags = AREAS.map((a) => {
+  const tag = document.createElement('div');
+  tag.className = 'area-tag';
+  tag.textContent = a.name;
+  areaLabelsEl.append(tag);
+  return { tag, pos: new THREE.Vector3(a.x, a.y, a.z).multiplyScalar(M) };
+});
+const robotTag = document.createElement('div');
+robotTag.className = 'area-tag robot';
+robotTag.textContent = 'Robot';
+areaLabelsEl.append(robotTag);
+areaTags.push({ tag: robotTag, pos: null });
+
+function projectAreaLabels() {
+  if (state.scene !== 'park') return;
+  const show = state.notes && camera.position.distanceTo(robot.root.position) >= 1500;
+  areaLabelsEl.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  const w = canvasWrap.clientWidth;
+  const h = canvasWrap.clientHeight;
+  for (const { tag, pos } of areaTags) {
+    if (pos) projVec.copy(pos);
+    else projVec.set(state.x, robot.dims.totalH + 60, state.z);
+    projVec.project(camera);
+    const on = projVec.z < 1 && Math.abs(projVec.x) < 1 && Math.abs(projVec.y) < 1;
+    tag.style.display = on ? 'block' : 'none';
+    tag.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
+    tag.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
   }
 }
 
@@ -1217,7 +1468,7 @@ function animate(now) {
 
   // 3. Integrate 3D chassis pose & spin Mecanum wheels
   if (robot) {
-    const moveSpeed = state.wheelDia === 80 ? 210 : 165; // mm/s
+    const moveSpeed = (isCompact() ? 200 : state.wheelDia === 80 ? 210 : 165) * (state.fast ? 3 : 1); // mm/s
     const rotSpeed = 1.85; // rad/s
 
     // Wheels saturate at 100% PWM, so combined moves slow down by the same factor
@@ -1226,9 +1477,7 @@ function animate(now) {
     const worldVx = (-vx * Math.cos(state.yaw) + vy * Math.sin(state.yaw)) * sat;
     const worldVz = (vx * Math.sin(state.yaw) + vy * Math.cos(state.yaw)) * sat;
 
-    const clampArena = (v) => Math.max(-1050, Math.min(1050, v));
-    const dx = clampArena(state.x + worldVx * moveSpeed * dt) - state.x;
-    const dz = clampArena(state.z + worldVz * moveSpeed * dt) - state.z;
+    const [dx, dz] = allowedMove(worldVx * moveSpeed * dt, worldVz * moveSpeed * dt);
     state.x += dx;
     state.z += dz;
     state.yaw -= w * sat * rotSpeed * dt; // w > 0 = clockwise seen from above
@@ -1237,7 +1486,7 @@ function animate(now) {
     robot.root.rotation.y = state.yaw;
     contactShadowGroup.position.set(state.x, 0, state.z);
     contactShadowGroup.rotation.y = state.yaw;
-    if (dx !== 0 || dz !== 0) {
+    if (state.scene === 'lab' && (dx !== 0 || dz !== 0)) {
       updateKeyLightShadow(state.x, state.z);
     }
 
@@ -1308,6 +1557,7 @@ function animate(now) {
 
   stepCamera(now);
   controls.update();
+  if (state.scene === 'park') stepPark(dt, now);
   if (state.qualityMode === 'high' && bloomAvailable && composer) {
     try {
       composer.render();
@@ -1320,15 +1570,14 @@ function animate(now) {
     renderer.render(scene, camera);
   }
   projectDimLabels();
+  projectAreaLabels();
   updateDebugSnapshot();
 }
 
 // ---------- Init ----------
-renderPartChips();
-rebuildRobot();
-selectPart(state.selectedPart);
+onWheelChanged();
 resizeRenderer();
-setCameraPreset('iso');
+setScene(query.get('canh') === 'lab' ? 'lab' : 'park');
 stepCamera(Infinity);
 requestAnimationFrame(animate);
 

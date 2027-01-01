@@ -3,6 +3,7 @@ import './domStub.mjs';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { buildRobotModel } from '../../src/robotBuilder.js';
+import { buildCompactRobot } from '../../src/compactBuilder.js';
 
 const EXPLODE = { gDrive: 0, gDeck1: 0.28, gDeck2: 0.68, gShell: 1.42, gHead: 2.25 };
 const ray = new THREE.Ray();
@@ -31,7 +32,7 @@ function contains(outer, inner) {
 const I = new THREE.Matrix4();
 
 export function shellInterference(cfg, explode = 0, shellOffset = [0, 0, 0]) {
-  const robot = buildRobotModel(cfg);
+  const robot = cfg.wheelDia === 48 ? buildCompactRobot() : buildRobotModel(cfg);
   for (const [g, k] of Object.entries(EXPLODE)) robot[g].position.y = explode * k;
   robot.gShell.position.add(new THREE.Vector3(...shellOffset));
   robot.root.updateMatrixWorld(true);
