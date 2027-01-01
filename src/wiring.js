@@ -16,7 +16,7 @@ export const NETS = {
   'CELL+': ['Cực dương pin', '#f87171', 'power'],
   VPACK: ['8.4 V sau BMS', '#ef4444', 'power'],
   VBAT: ['8.4 V sau công tắc', '#dc2626', 'power'],
-  GND: ['GND (mát chung)', '#1e293b', 'power'],
+  GND: ['GND (mát chung)', '#1e293b', 'gnd'],
   '5V': ['5 V', '#f59e0b', 'rail'],
   '3V3_AI': ['3.3 V từ XIAO', '#f472b6', 'rail'],
   '3V3_DRV': ['3.3 V từ S3-Zero', '#e879f9', 'rail'],
@@ -30,8 +30,9 @@ export const NETS = {
   TOF_SCL: ['I2C SCL (cảm biến)', '#0ea5e9', 'signal'],
   UART_A: ['UART: S3-Zero → XIAO', '#a3e635', 'signal'],
   UART_B: ['UART: XIAO → S3-Zero', '#84cc16', 'signal'],
-  OLED_SDA: ['I2C SDA (màn hình)', '#60a5fa', 'signal'],
-  OLED_SCL: ['I2C SCL (màn hình)', '#3b82f6', 'signal'],
+  LCD_SDA: ['SPI SDA (màn hình)', '#60a5fa', 'signal'],
+  LCD_SCL: ['SPI SCL (màn hình)', '#3b82f6', 'signal'],
+  LCD_DC: ['SPI DC (màn hình)', '#93c5fd', 'signal'],
   MIC_WS: ['Mic WS', '#c084fc', 'audio'],
   MIC_SCK: ['Mic SCK', '#a855f7', 'audio'],
   MIC_SD: ['Mic SD', '#d8b4fe', 'audio'],
@@ -42,7 +43,7 @@ export const NETS = {
   'SPK-': ['Loa −', '#cbd5e1', 'audio'],
   ANT: ['Dây ăng-ten (kèm theo XIAO)', '#94a3b8', 'signal'],
 };
-export const GROUPS = { power: 'Nguồn pin + GND', rail: '5 V / 3.3 V', motor: 'Motor', pwm: 'Lái motor (PWM)', signal: 'I2C / UART', audio: 'Âm thanh' };
+export const GROUPS = { power: 'Nguồn pin', gnd: 'Mát GND', rail: '5 V / 3.3 V', motor: 'Motor', pwm: 'Lái motor (PWM)', signal: 'SPI / I2C / UART', audio: 'Âm thanh' };
 
 export const WIRES = [
   // Battery side
@@ -66,11 +67,14 @@ export const WIRES = [
   ['xiao.GND', 's3zero.GND', 'GND', 'rail'],
   ['buck.OUT-', 'amp.GND', 'GND', 'rail'],
   // 3.3 V
-  ['xiao.3V3', 'oled.VCC', '3V3_AI', 'signal'],
-  ['oled.VCC', 'mic.VDD', '3V3_AI', 'signal'],
+  ['xiao.3V3', 'lcd.VCC', '3V3_AI', 'signal'],
+  ['lcd.VCC', 'mic.VDD', '3V3_AI', 'signal'],
+  ['lcd.VCC', 'lcd.RES', '3V3_AI', 'signal'], // the driver is reset by software
+  ['lcd.VCC', 'lcd.BLK', '3V3_AI', 'signal'],
   ['amp.GND', 'mic.GND', 'GND', 'signal'],
-  ['mic.GND', 'oled.GND', 'GND', 'signal'],
   ['mic.L/R', 'mic.GND', 'GND', 'signal'],
+  ['mic.GND', 'lcd.GND', 'GND', 'signal'],
+  ['lcd.CS', 'lcd.GND', 'GND', 'signal'], // only device on this bus
   ['s3zero.3V3', 'tof.VIN', '3V3_DRV', 'signal'],
   ['s3zero.GND', 'tof.GND', 'GND', 'signal'],
   ['s3zero.3V3', 'drvR.EEP', '3V3_DRV', 'signal'],
@@ -97,8 +101,9 @@ export const WIRES = [
   ['s3zero.GP11', 'tof.SCL', 'TOF_SCL', 'signal'],
   ['s3zero.GP12', 'xiao.D7', 'UART_A', 'signal'],
   ['xiao.D6', 's3zero.GP13', 'UART_B', 'signal'],
-  ['xiao.D4', 'oled.SDA', 'OLED_SDA', 'signal'],
-  ['xiao.D5', 'oled.SCL', 'OLED_SCL', 'signal'],
+  ['xiao.D4', 'lcd.SDA', 'LCD_SDA', 'signal'],
+  ['xiao.D5', 'lcd.SCL', 'LCD_SCL', 'signal'],
+  ['xiao.D2', 'lcd.DC', 'LCD_DC', 'signal'],
   ['xiao.D0', 'mic.WS', 'MIC_WS', 'signal'],
   ['xiao.D1', 'mic.SCK', 'MIC_SCK', 'signal'],
   ['xiao.D3', 'mic.SD', 'MIC_SD', 'signal'],
@@ -123,7 +128,7 @@ export const PARTS = {
   amp: 'MAX98357A',
   spk: 'Loa 2030',
   mic: 'INMP441',
-  oled: 'OLED 0.96"',
+  lcd: 'LCD 1.47"',
   tof: 'VL53L0X (GY-530)',
   ant: 'Ăng-ten dán Wi-Fi / BLE',
   mFR: 'Motor trước phải',

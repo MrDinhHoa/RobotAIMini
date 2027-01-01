@@ -2,7 +2,7 @@
  * partArt.js — drawings (SVG, millimetre units, seen from above / the solder side) and key data of every part.
  * Circuit boards come from the same table as the 3D model, so pads are where they really are.
  */
-import { BOARDS } from './compactSpecs.js';
+import { BOARDS, LCD, lcdPadUp } from './compactSpecs.js';
 import { NETS, WIRES, XIAO_GPIO } from './wiring.js';
 
 // title, subtitle, data lines under the drawing, what it does (shown in the side panel)
@@ -13,7 +13,7 @@ export const PART_DATA = {
   jack: ['GIẮC SẠC', '8.4 V CC/CV', ['Ø11 mm'], 'Nối thẳng vào P+ và P− của BMS nên sạc được khi công tắc đang tắt.'],
   buck: ['MP1584EN', 'hạ áp 7.4 → 5 V', ['vào 4.5–28 V · tối đa 3 A', '22 × 17 mm · chỉnh 5.3 V'], 'Cấp 5 V cho hai ESP32 và ampli. Diode SS34 hàn ở OUT+ chặn điện USB chạy ngược.'],
   mic: ['INMP441', 'micro I2S', ['3.3 V · Ø14 mm'], 'Thu giọng nói cho Xiaozhi. Chân L/R nối GND để chọn kênh trái.'],
-  oled: ['OLED 0.96"', '128 × 64 · I2C 0x3C', ['3.3 V · 27.3 × 27.8 mm'], 'Hiện khuôn mặt và trạng thái. Không cần điện trở ngoài vì mạch đã có sẵn.'],
+  lcd: ['LCD 1.47"', 'màu 320 × 172 · ST7789', ['3.3 V · SPI', '38.5 × 22 mm'], 'Hiện khuôn mặt và trạng thái. Hàn ba cầu dây ngắn ngay tại mạch: CS với GND, RES với VCC, BLK với VCC.'],
   amp: ['MAX98357A', 'ampli loa I2S', ['5 V · 3 W', '19 × 18 mm'], 'Nhận âm thanh số từ XIAO rồi kéo loa. Chân SD và GAIN để hở là mức mặc định.'],
   spk: ['LOA 2030', 'hộp kín', ['8 Ω 2 W', '30 × 20 × 5.5'], 'Loa có sẵn hộp cộng hưởng. Không nối chân loa nào xuống GND.'],
   xiao: ['XIAO ESP32S3', 'Xiaozhi AI', ['8 MB flash + 8 MB PSRAM', 'Wi-Fi, BLE, USB-C', '21 × 17.8 mm'], 'Chạy trợ lý giọng nói: mic, loa, màn hình. Nói chuyện với mạch lái qua UART.'],
@@ -35,10 +35,10 @@ const ROLE = {
   'sw.1': 'Vào', 'sw.2': 'Ra', 'jack.+': 'Lõi giữa, +', 'jack.-': 'Vỏ ngoài, −',
   'buck.IN+': 'Vào 7.4 V', 'buck.IN-': 'Mát vào', 'buck.5V': 'Ra 5 V, sau diode', 'buck.OUT-': 'Mát ra',
   'mic.WS': 'Chọn kênh (word select)', 'mic.SCK': 'Xung nhịp bit', 'mic.SD': 'Dữ liệu âm thanh ra', 'mic.VDD': 'Nguồn 3.3 V', 'mic.L/R': 'Chọn kênh trái', 'mic.GND': 'Mát',
-  'oled.SDA': 'Dữ liệu I2C', 'oled.SCL': 'Xung nhịp I2C', 'oled.VCC': 'Nguồn 3.3 V', 'oled.GND': 'Mát',
+  'lcd.GND': 'Mát', 'lcd.VCC': 'Nguồn 3.3 V', 'lcd.SCL': 'Xung nhịp SPI', 'lcd.SDA': 'Dữ liệu SPI', 'lcd.RES': 'Khởi động lại', 'lcd.DC': 'Chọn lệnh / dữ liệu', 'lcd.CS': 'Chọn chip', 'lcd.BLK': 'Đèn nền',
   'amp.DIN': 'Dữ liệu âm thanh vào', 'amp.BCLK': 'Xung nhịp bit', 'amp.LRC': 'Chọn kênh', 'amp.VIN': 'Nguồn 5 V', 'amp.GND': 'Mát', 'amp.SPK+': 'Ra loa +', 'amp.SPK-': 'Ra loa −', 'amp.SD': 'Bật ampli', 'amp.GAIN': 'Chỉnh độ lớn',
   'spk.+': 'Loa +', 'spk.-': 'Loa −', 'ant.1': 'Đầu U.FL', 'xiao.ANT': 'Ổ ăng-ten U.FL',
-  'xiao.D0': 'Mic WS', 'xiao.D1': 'Mic SCK', 'xiao.D2': 'Dự phòng', 'xiao.D3': 'Mic SD', 'xiao.D4': 'I2C SDA', 'xiao.D5': 'I2C SCL', 'xiao.D6': 'UART TX', 'xiao.D7': 'UART RX', 'xiao.D8': 'Ampli LRC', 'xiao.D9': 'Ampli BCLK', 'xiao.D10': 'Ampli DIN', 'xiao.5V': 'Nguồn vào 5 V', 'xiao.3V3': 'Nguồn ra 3.3 V', 'xiao.GND': 'Mát',
+  'xiao.D0': 'Mic WS', 'xiao.D1': 'Mic SCK', 'xiao.D2': 'Màn hình DC', 'xiao.D3': 'Mic SD', 'xiao.D4': 'Màn hình SDA', 'xiao.D5': 'Màn hình SCL', 'xiao.D6': 'UART TX', 'xiao.D7': 'UART RX', 'xiao.D8': 'Ampli LRC', 'xiao.D9': 'Ampli BCLK', 'xiao.D10': 'Ampli DIN', 'xiao.5V': 'Nguồn vào 5 V', 'xiao.3V3': 'Nguồn ra 3.3 V', 'xiao.GND': 'Mát',
   'tof.SDA': 'Dữ liệu I2C', 'tof.SCL': 'Xung nhịp I2C', 'tof.VIN': 'Nguồn 3.3 V', 'tof.GND': 'Mát', 'tof.GPIO1': 'Ngắt', 'tof.XSHUT': 'Tắt cảm biến',
   's3zero.5V': 'Nguồn vào 5 V', 's3zero.3V3': 'Nguồn ra 3.3 V', 's3zero.GND': 'Mát', 's3zero.GP1': 'PWM IN1 phải', 's3zero.GP2': 'PWM IN2 phải', 's3zero.GP3': 'Chân khởi động, tránh dùng', 's3zero.GP4': 'PWM IN3 phải', 's3zero.GP5': 'PWM IN4 phải', 's3zero.GP6': 'I2C SDA', 's3zero.GP7': 'PWM IN1 trái', 's3zero.GP8': 'PWM IN2 trái', 's3zero.GP9': 'PWM IN3 trái', 's3zero.GP10': 'PWM IN4 trái', 's3zero.GP11': 'I2C SCL', 's3zero.GP12': 'UART TX', 's3zero.GP13': 'UART RX', 's3zero.TX': 'Nhật ký khởi động', 's3zero.RX': 'Nhật ký khởi động',
 };
@@ -110,7 +110,7 @@ export const ART = {
   bms: { w: 41, h: 8, body: rect(-20.5, -4, 41, 8, '#1d4fc4', 0.5) + [-7.5, -3.5, 3.5, 7.5].map((x) => chip(x, -1.6, 3, 3.2)).join('') + [['B-', -18.5], ['P-', -11], ['BM', 0], ['P+', 11], ['B+', 18.5]].map(([p, x]) => rect(x - 1.4, -0.6, 2.8, 2.6, '#f2c230', 0.3) + rect(x - 0.7, 0, 1.4, 1.4, NETS[netAt.get(`bms.${p}`)][1]) + label(x, -1.4, p, 1.6)).join('') },
   sw: { w: 13, h: 9, body: rect(-6.5, -4.5, 13, 9, '#15181d', 0.8) + rect(-4.5, -3, 9, 6, '#dc2626', 0.5) + rect(-4.5, -3, 4.5, 6, '#b91c1c', 0.5) + label(-2.2, 0.8, 'O', 2.2) + label(2.3, 0.8, 'I', 2.2) },
   jack: { w: 11, h: 11, body: circle(0, 0, 5.4, '#1f2937') + circle(0, 0, 3.8, '#c9ced6') + circle(0, 0, 3.1, '#0b0f16') + circle(0, 0, 1, '#f2c230') },
-  oled: { w: 27.3, h: 27.8, body: rect(-13.65, -13.9, 27.3, 27.8, '#0369a1', 0.8) + [[-11.6, -11.8], [11.6, -11.8], [-11.6, 11.8], [11.6, 11.8]].map(([x, y]) => circle(x, y, 1.3, '#f8fafc', ' stroke="#f2c230" stroke-width="0.5"')).join('') + ['GND', 'VCC', 'SCL', 'SDA'].map((p, i) => pad((i - 1.5) * 2.54, -12.2, `oled.${p}`) + label((i - 1.5) * 2.54, -10.1, p, 1.05)).join('') + rect(-13.35, -9, 26.7, 19, '#0b0f16', 0.4) + rect(-10.85, -5.6, 21.7, 11, '#111c2e') + '<path d="M-6 .2q1.8 -2.6 3.6 0M2.4 .2q1.8 -2.6 3.6 0M-1.3 2.4q1.3 1.3 2.6 0" fill="none" stroke="#38bdf8" stroke-width="0.7" stroke-linecap="round"/>' },
+  lcd: { w: LCD.w, h: LCD.h, body: rect(-LCD.w / 2, -LCD.h / 2, LCD.w, LCD.h, '#14213d', 0.8) + rect(LCD.viewX - 17.5, -10.2, 35, 20.4, '#0b0f16', 2) + rect(LCD.viewX - LCD.viewW / 2, -LCD.viewH / 2, LCD.viewW, LCD.viewH, '#10203a', 2) + `<path transform="translate(${LCD.viewX} -1.5)" d="M-10 1q3 -5 6 0M4 1q3 -5 6 0M-2 3.5q2 2.2 4 0" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-linecap="round"/>` + LCD.pins.map((p, i) => pad(LCD.padX, -lcdPadUp(i), `lcd.${p}`) + label(LCD.padX - 1.15, -lcdPadUp(i) + 0.3, p, 0.85, '#f8fafc', 'end')).join('') },
   tof: { w: 25, h: 12, body: rect(-12.5, -6, 25, 12, '#1e3a8a', 0.6) + circle(-10.3, -3.4, 1.4, '#f8fafc', ' stroke="#f2c230" stroke-width="0.4"') + circle(10.3, -3.4, 1.4, '#f8fafc', ' stroke="#f2c230" stroke-width="0.4"') + rect(-2.2, -3.4, 4.4, 2.4, '#0b0f16', 0.3) + circle(-0.9, -2.2, 0.5, '#7f1d1d') + circle(1.1, -2.2, 0.7, '#7f1d1d') + smd([-5, -2], [5, -2]) + ['VIN', 'GND', 'SCL', 'SDA', 'GPIO1', 'XSHUT'].map((p, i) => pad((i - 2.5) * 2.54, 4.4, `tof.${p}`) + label((i - 2.5) * 2.54, 2.9, p, 0.8)).join('') },
   mic: { w: 14, h: 14, body: circle(0, 0, 7, '#6b21a8') + rect(-2.35, -1.9, 4.7, 3.8, '#c9ced6', 0.3) + circle(1.2, 0, 0.35, '#111') + [['L/R', -1, -1], ['WS', 0, -1], ['SCK', 1, -1], ['SD', -1, 1], ['VDD', 0, 1], ['GND', 1, 1]].map(([p, x, s]) => pad(x * 2.54, s * 4.6, `mic.${p}`, 0.8) + label(x * 2.54, s * 4.6 + (s < 0 ? 1.9 : -1.15), p, 0.9)).join('') },
   spk: { w: 30, h: 20, body: rect(-15, -10, 30, 20, '#191c21', 1.5) + circle(0, 0, 8, '#39424f') + circle(0, 0, 7.2, '#232a34') + circle(0, 0, 3, '#39424f') },

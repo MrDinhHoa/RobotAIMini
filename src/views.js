@@ -17,7 +17,7 @@ const TOTAL_JOINTS = WIRES.length * 2;
 // Module of the 3D model -> part names used in the netlist
 const NET_PARTS = {
   battery: ['bat'], bms: ['bms'], switch: ['sw'], jack: ['jack'], buck: ['buck'], drvR: ['drvR'], drvL: ['drvL'], s3zero: ['s3zero'], xiao: ['xiao'],
-  amp: ['amp'], speaker: ['spk'], mic: ['mic'], oled: ['oled'], tof: ['tof'], motor: ['mFR', 'mFL', 'mRR', 'mRL'],
+  amp: ['amp'], speaker: ['spk'], mic: ['mic'], lcd: ['lcd'], tof: ['tof'], motor: ['mFR', 'mFL', 'mRR', 'mRL'],
 };
 const wiresOf = (key) => WIRES.filter((w) => [w.from, w.to].some((ref) => NET_PARTS[key]?.includes(ref.split('.')[0])));
 const el = (tag, cls, text) => {
@@ -87,7 +87,7 @@ export function createViews(ctx) {
       const pos = w.geometry.attributes.position;
       const ring = pos.count / points.length;
       points.forEach((p, i) => {
-        const up = wireLift(p.y, ends[0], ends[1], s);
+        const up = wireLift(p.y, p.z, ends[0], ends[1], s);
         path.points[i].y = p.y + up;
         for (let j = i * ring; j < (i + 1) * ring; j++) pos.array[j * 3 + 1] = base[j * 3 + 1] + up;
       });
@@ -164,8 +164,9 @@ export function createViews(ctx) {
         m.material.needsUpdate = true;
       });
     }
+    const net = view === 'build' && STEPS[step].net;
     for (const m of wires) {
-      const on = view !== 'wiring' || !chosen || chosen.has(m.userData.wireId);
+      const on = net ? m.userData.net === net : view !== 'wiring' || !chosen || chosen.has(m.userData.wireId);
       const exact = view === 'wiring' && sel.wire === m.userData.wireId;
       m.material.transparent = !on || exact;
       m.material.opacity = on ? 1 : 0.1;
@@ -187,11 +188,12 @@ export function createViews(ctx) {
   });
   function updatePulses(now) {
     let n = 0;
-    if (view === 'wiring' && chosen) {
+    const lit = view === 'wiring' ? chosen : view === 'build' && STEPS[step].net && now - stepAt > 2000 ? new Set(STEPS[step].wires) : null;
+    if (lit) {
       for (const w of wires) {
-        const on = sel.wire ? w.userData.wireId === sel.wire : chosen.has(w.userData.wireId);
+        const on = view === 'build' ? lit.has(w.userData.wireId) : sel.wire ? w.userData.wireId === sel.wire : chosen.has(w.userData.wireId);
         if (!on || !w.visible) continue;
-        for (let i = 0; i < (sel.part ? 1 : 3) && n < pulses.length; i++) {
+        for (let i = 0; i < (sel.part || lit.size > 8 ? 1 : 3) && n < pulses.length; i++) {
           const p = pulses[n++];
           const pts = w.userData.path.points;
           // points are unevenly spaced, so walk by length
@@ -367,6 +369,8 @@ export function createViews(ctx) {
     const [, , focusAt] = s.focus ? [0, 0, objects.find((o) => o.key === s.focus[0])?.center] : [];
     ctx.flyLocal(focusAt ? focusAt.toArray() : [0, y, 0], dir, dist * Math.max(1, 1.15 / camera.aspect), 900);
     layout();
+    paintWires();
+    ctx.refreshTags();
     ctx.changed();
   }
   $('btn-prev').addEventListener('click', () => goStep(step - 1));
@@ -475,11 +479,37 @@ export function createViews(ctx) {
     cardEl.append(table);
   }
 
+  /** Ground has its own card: where it starts, and every wire in soldering order. */
+  function showGround() {
+    cardEl.hidden = false;
+    cardEl.replaceChildren(
+      el('h3', '', 'Mát chung GND'),
+      el('p', '', 'Vỏ nhựa không dẫn điện nên mát đi hoàn toàn bằng dây đen. Điểm gốc là chân P− của BMS, không phải B− của pin. IN− và OUT− đã nối sẵn với nhau trên MP1584EN.'),
+    );
+    const table = el('table');
+    const head = el('tr');
+    for (const t of ['#', 'Từ', 'Đến', 'Dây']) head.append(el('th', '', t));
+    table.append(head);
+    WIRES.filter((w) => w.net === 'GND').forEach((w, i) => {
+      const tr = el('tr', w.id === sel.wire ? 'active' : '');
+      tr.append(el('td', '', String(i + 1)), el('td', '', pinName(w.from)), el('td', '', pinName(w.to)), el('td', '', `${KINDS[w.kind].awg} AWG`));
+      tr.addEventListener('click', () => select('GND', w.id === sel.wire ? null : w.id));
+      table.append(tr);
+    });
+    cardEl.append(table);
+  }
+  $('btn-gnd').addEventListener('click', () => {
+    if (sel.net === 'GND') return select(null);
+    if (hiddenGroups.has('gnd')) filterEl.querySelector('[data-group="gnd"]').click();
+    return select('GND');
+  });
+
   const wireInfo = $('wire-info');
   /** `one` = the exact motor that was clicked, for its own card. */
   function select(net, wire = null, part = null, one = null) {
     sel = net ? { net, wire, part: null } : { net: null, wire: null, part, one };
-    showCard(sel.part);
+    if (net === 'GND') showGround(); else showCard(sel.part);
+    $('btn-gnd').setAttribute('aria-pressed', String(net === 'GND'));
     chosen = net ? new Set(WIRES.filter((w) => w.net === net).map((w) => w.id)) : part ? new Set(wiresOf(part).map((w) => w.id)) : null;
     for (const r of wireRows) {
       const id = Number(r.dataset.wire);
@@ -662,6 +692,11 @@ export function createViews(ctx) {
     },
     /** Labels at the solder points of the chosen wire or net. */
     tags() {
+      const net = view === 'build' && robot?.pads && STEPS[step].net;
+      if (net) {
+        const refs = new Set(STEPS[step].wires.flatMap((id) => [WIRES[id - 1].from, WIRES[id - 1].to]));
+        return [...refs].map((ref) => ({ pos: new THREE.Vector3(...robot.pads[ref].p), text: pinName(ref), color: '#9a3412' }));
+      }
       if (view !== 'wiring' || !robot?.pads || !sel.net) return [];
       const lift = (ref) => new THREE.Vector3(0, liftOf(ref.split('.')[0], ease(split)), 0);
       const refs = sel.wire ? [WIRES[sel.wire - 1].from, WIRES[sel.wire - 1].to] : [...new Set(WIRES.filter((w) => w.net === sel.net).flatMap((w) => [w.from, w.to]))];

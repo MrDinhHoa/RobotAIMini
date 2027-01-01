@@ -385,7 +385,7 @@ function getPartBoxes(id) {
     hcsr04: isCompact() ? ['head', [['VL53L0X', L.tof]]] : ['deck1', [['HC-SR04', L.hcsr04]]],
     esp32: ['deck2', [[isCompact() ? 'ESP32-S3-Zero' : 'ESP32 WROOM-32', L.esp32]]],
     s3: ['deck2', [[isCompact() ? 'XIAO ESP32S3' : 'ESP32-S3', L.s3]]],
-    oled: ['head', [[isCompact() ? 'OLED 0.96"' : 'OLED 1.3"', L.oled]]],
+    oled: ['head', [[isCompact() ? 'LCD 1.47"' : 'OLED 1.3"', L.oled]]],
     audio: ['head', [isCompact() ? ['Loa 2030', L.speaker] : ['Hộp loa 2828', L.acousticPod], ['MAX98357A', L.amp], ['INMP441', L.inmp441]]],
   };
   return map[id] ?? null; // shell & chassis are already covered by the overall guides

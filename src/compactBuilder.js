@@ -14,8 +14,8 @@ import {
   setShellMode,
 } from './shellBuilder.js';
 import {
-  BOARDS, BOARD_LIFT, COMPACT_DIMS, CRADLE_X, DECK, FRONT, PCB_T,
-  computeCompactLayout, frontPoint, padMap, validateCompactLayout,
+  BOARDS, BOARD_LIFT, COMPACT_DIMS, CRADLE_X, DECK, FRONT, LCD, PCB_T,
+  computeCompactLayout, frontPoint, lcdPadUp, padMap, validateCompactLayout,
 } from './compactSpecs.js';
 import { wirePath } from './wirePath.js';
 import { KINDS, NETS, WIRES } from './wiring.js';
@@ -79,10 +79,10 @@ const COMPACT_PARTS = {
   },
   oled: {
     layer: 'Mặt trước',
-    name: 'Màn hình OLED 0.96" I2C',
-    dims: '27.3 × 27.8 × 4.2 mm',
-    desc: 'OLED 128 × 64 hiển thị khuôn mặt Xiaozhi. Nhỏ hơn bản 1.3" trước đây 7 mm mỗi chiều.',
-    mountNotes: 'Gắn sau mặt trước nghiêng 10°. Hàn dây trực tiếp vào 4 lỗ, không dùng chân cắm.',
+    name: 'Màn hình màu LCD 1.47" (ST7789)',
+    dims: '38.5 × 22 × 4.2 mm | Vùng hiện 32.4 × 17.4 mm',
+    desc: 'LCD IPS màu 320 × 172 hiển thị khuôn mặt Xiaozhi. Vùng hiện lớn gấp 2.4 lần OLED 0.96" mà xe không phải to thêm.',
+    mountNotes: 'Gắn nằm ngang sau mặt trước nghiêng 10°. Hàn dây trực tiếp vào 8 lỗ. Ngay tại mạch: CS nối GND, RES và BLK nối VCC.',
   },
   audio: {
     layer: 'Nóc vỏ + tấm đỡ mạch',
@@ -312,7 +312,7 @@ function buildShell() {
 
   // Face plate: local origin on the outer face at the bottom edge, +Y up the slope
   const plate = makeRoundedRectShape(D.bodyW, FRONT.slope, R, 1, 0, FRONT.slope / 2);
-  plate.holes.push(makeRoundedRectHole(23, 12.4, 1, 1, 0, FRONT.oledS - 1));
+  plate.holes.push(makeRoundedRectHole(LCD.viewW + 0.8, LCD.viewH + 0.8, 2, 2, 0, FRONT.lcdS));
   plate.holes.push(makeRoundedRectHole(9, 4.5, 2, 2, 0, FRONT.tofS + 1));
   const tilted = (geo, mat) => {
     const m = add(front, geo, mat, [0, y0, D.len / 2]);
@@ -445,18 +445,19 @@ export function buildCompactRobot() {
     return [g, frontPoint(0, s, 0)];
   };
   const gold = std(0xfacc15, 0.25, 0.85);
-  const [oled, oledPos] = mount(FRONT.oledS);
-  box(oled, std(0x0369a1, 0.4), 27.3, 27.8, 1.2, 0, 0, -4.3);
-  box(oled, std(0x020617, 0.15), 26.7, 19, 1.45, 0, -0.5, -2.97);
+  const [lcd, lcdPos] = mount(FRONT.lcdS);
+  lcdPos[0] = LCD.x;
+  box(lcd, std(0x14213d, 0.45), LCD.w, LCD.h, 1.2, 0, 0, -4.3);
+  box(lcd, std(0x020617, 0.15), 35, 20.4, 1.45, LCD.viewX, 0, -2.97);
   const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(21.7, 10.9),
+    new THREE.PlaneGeometry(LCD.viewW, LCD.viewH),
     std(0x020617, 0.88, 0, { map: oledTex, emissiveMap: oledTex, emissive: 0xffffff, emissiveIntensity: 1.65, envMapIntensity: 0.05 })
   );
-  screen.position.set(0, -1, -2.2);
+  screen.position.set(LCD.viewX, 0, -2.2);
   screen.userData.isStatusLed = true;
-  oled.add(screen);
-  for (let i = 0; i < 4; i++) cyl(oled, gold, 0.85, 0.15, 'z', (1.5 - i) * 2.54, 12.2, -4.95, 10);
-  put(gHead, oled, 'oled', 'oled', oledPos);
+  lcd.add(screen);
+  LCD.pins.forEach((_, i) => cyl(lcd, gold, 0.85, 0.15, 'z', LCD.padX, lcdPadUp(i), -4.95, 10));
+  put(gHead, lcd, 'oled', 'lcd', lcdPos);
 
   const [tof, tofPos] = mount(FRONT.tofS);
   box(tof, std(0x1e3a8a, 0.45), 25, 12, 1.2, 0, 0, -4.5);

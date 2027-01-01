@@ -5,7 +5,7 @@ Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: tách rời từng
 - **Mở trên web:** https://mrdinhhoa.github.io/RobotAIMini/
 - **Bản chạy không cần mạng (1 file HTML):** https://mrdinhhoa.github.io/RobotAIMini/robot_mecanum_3d_studio.html
 - **Bắt đầu từ số 0:** [THIET_KE_BAN_NHO_NHAT.md](THIET_KE_BAN_NHO_NHAT.md): robot 100 × 110 × 57 mm, danh sách mua, vị trí lắp, nối dây
-- **Nối dây:** [sơ đồ nguyên lý](docs/so_do_nguyen_ly.svg) và [danh sách 58 sợi dây](docs/danh_sach_day.md)
+- **Nối dây:** [sơ đồ nguyên lý](docs/so_do_nguyen_ly.svg) và [danh sách 62 sợi dây](docs/danh_sach_day.md)
 - **Bản lớn Ø60 / Ø80:** [THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md](THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md)
 
 ## Điều khiển
@@ -22,9 +22,11 @@ Trái/phải tính theo thân robot. Chọn góc nhìn **Sau xe (lái)** để l
 
 - **Robot:** xem kích thước, soi vỏ, lái thử.
 - **Tách rời:** mọi linh kiện bung ra kèm nhãn. Bấm một linh kiện để xem riêng.
-- **Lắp từng bước:** 16 bước từ khay đáy tới lắp bánh, gồm cả thứ tự hàn dây.
-- **Đi dây bên trong:** đủ 58 sợi dây đúng đường đi, cỡ dây và màu. Kéo **Tách lớp** để tách ba lớp đáy, mạch, nóc ra xa nhau; bật tắt từng lớp; bấm một sợi hoặc một linh kiện để làm nổi.
-- **Sơ đồ nguyên lý:** vẽ đúng hình từng linh kiện và vị trí từng chân. Bấm vào linh kiện để xem thông số và bảng chân; kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
+- **Lắp từng bước:** 18 bước từ khay đáy tới lắp bánh, gồm cả thứ tự hàn dây. Dây mát GND có hai bước riêng.
+- **Đi dây bên trong:** đủ 62 sợi dây đúng đường đi, cỡ dây và màu. Kéo **Tách lớp** để tách ba lớp đáy, mạch, nóc ra xa nhau; bật tắt từng lớp; bấm một sợi hoặc một linh kiện để làm nổi.
+- **Sơ đồ nguyên lý:** dây mát GND vẽ nét đen đậm, đúng thứ tự nối từ P− của BMS. Vẽ đúng hình từng linh kiện và vị trí từng chân. Bấm vào linh kiện để xem thông số và bảng chân; kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
+
+Nút **Xem đường mát GND** ở hai chế độ cuối làm nổi riêng dây mát và liệt kê từng sợi theo thứ tự.
 
 Nút **Ẩn bảng bên** và **Toàn màn hình** ở góc phải cho khung nhìn rộng nhất.
 

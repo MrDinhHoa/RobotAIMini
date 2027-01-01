@@ -406,7 +406,7 @@ def t4_08(session: E2ESession, cfg: RunConfig) -> None:
         assert get_dims(get_debug_state(p))["len"] == 220
         p.click('button[data-view="wiring"]')  # only drawn for the smallest robot
         wait_frames(p, 3)
-        assert p.input_value("#sel-wheel") == "48" and get_debug_state(p)["visibleWires"] == 58
+        assert p.input_value("#sel-wheel") == "48" and get_debug_state(p)["visibleWires"] == 62
         tp.assert_clean_runtime()
     finally:
         session.close_page(tp)
@@ -428,16 +428,16 @@ def t4_09(session: E2ESession, cfg: RunConfig) -> None:
             assert get_debug_state(p)["step"] == i + 1
             seen.append(p.inner_text("#step-title"))
         assert len(set(seen)) == steps and p.locator("#btn-next").is_disabled()
-        assert p.inner_text("#step-joints") == "Mối hàn: 116/116"
+        assert p.inner_text("#step-joints") == "Mối hàn: 124/124"
         p.wait_for_timeout(2500)
         dbg = get_debug_state(p)
-        assert dbg["visibleWires"] == 58 and dbg["visibleParts"] > 20, dbg
+        assert dbg["visibleWires"] == 62 and dbg["visibleParts"] > 20, dbg
 
         p.click('button[data-view="wiring"]')
         p.wait_for_timeout(1000)
         p.click('[data-group="motor"]')
         wait_frames(p, 2)
-        assert get_debug_state(p)["visibleWires"] == 50
+        assert get_debug_state(p)["visibleWires"] == 54
         p.click('[data-group="motor"]')
         close = capture_canvas_image(p)
         p.locator("#sl-split").fill("100")
@@ -448,7 +448,7 @@ def t4_09(session: E2ESession, cfg: RunConfig) -> None:
         p.click('[data-layer="top"]')
         wait_frames(p, 2)
         dbg = get_debug_state(p)
-        assert dbg["visibleParts"] == parts - 4 and dbg["visibleWires"] < 58, dbg
+        assert dbg["visibleParts"] == parts - 4 and dbg["visibleWires"] < 62, dbg
         p.click('[data-layer="top"]')
         width = p.locator("#gl-canvas").bounding_box()["width"]
         p.click("#btn-wide")
@@ -457,11 +457,17 @@ def t4_09(session: E2ESession, cfg: RunConfig) -> None:
         p.click("#btn-wide")
         p.wait_for_timeout(600)
         everything = capture_canvas_image(p)
-        p.click('.wire-row[data-wire="28"]')
+        p.click('.wire-row[data-wire="31"]')
         wait_frames(p, 3)
         dbg = get_debug_state(p)
         assert dbg["net"] == "R_IN1" and p.locator(".dim-tag:visible").count() == 2, dbg
         assert pixel_diff_ratio(everything, capture_canvas_image(p)) > 0.02
+
+        p.click("#btn-gnd")
+        wait_frames(p, 3)
+        assert get_debug_state(p)["net"] == "GND" and p.locator("#part-card tr:has(td)").count() == 12
+        assert p.locator(".dim-tag:visible").count() == 14
+        p.click('.wire-row[data-wire="31"]')
 
         p.click('button[data-view="schematic"]')
         wait_frames(p, 2)
@@ -469,6 +475,9 @@ def t4_09(session: E2ESession, cfg: RunConfig) -> None:
         p.locator('#schematic [data-part="tof"] rect.body').click(position={"x": 12, "y": 12})
         assert get_debug_state(p)["part"] == "tof" and p.locator(".wire-row:visible").count() == 4
         assert p.locator("#part-card svg").is_visible() and p.locator("#part-card tr.nc").count() == 2
+        p.click("#btn-gnd")
+        assert p.locator("#schematic svg .net.gnd.on").count() == 12
+        p.click("#btn-gnd")
         box = p.locator("#schematic svg").get_attribute("viewBox")
         p.click("#sheet-in")
         assert p.locator("#schematic svg").get_attribute("viewBox") != box

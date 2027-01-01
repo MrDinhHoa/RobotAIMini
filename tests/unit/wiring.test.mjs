@@ -45,17 +45,17 @@ test('mỗi mạch liền một khối, không có dây thừa', () => {
 
 test('quy tắc điện: đúng mức điện áp và mát chung cho từng mạch', () => {
   const expected = {
-    GND: ['bms.P-', 'jack.-', 'buck.IN-', 'buck.OUT-', 'drvR.GND', 'drvL.GND', 'xiao.GND', 's3zero.GND', 'amp.GND', 'mic.GND', 'mic.L/R', 'oled.GND', 'tof.GND'],
+    GND: ['bms.P-', 'jack.-', 'buck.IN-', 'buck.OUT-', 'drvR.GND', 'drvL.GND', 'xiao.GND', 's3zero.GND', 'amp.GND', 'mic.GND', 'mic.L/R', 'lcd.GND', 'lcd.CS', 'tof.GND'],
     '5V': ['buck.5V', 'xiao.5V', 's3zero.5V', 'amp.VIN'],
     VBAT: ['sw.2', 'buck.IN+', 'drvR.VCC', 'drvL.VCC'],
-    '3V3_AI': ['xiao.3V3', 'oled.VCC', 'mic.VDD'],
+    '3V3_AI': ['xiao.3V3', 'lcd.VCC', 'lcd.RES', 'lcd.BLK', 'mic.VDD'],
     '3V3_DRV': ['s3zero.3V3', 'tof.VIN', 'drvR.EEP', 'drvL.EEP'],
   };
   for (const [net, pins] of Object.entries(expected)) {
     assert.deepEqual([...pinNets.keys()].filter((r) => netOf(r) === net).sort(), [...pins].sort(), net);
   }
   // Strapping / boot-log pins of the driving board stay free
-  for (const ref of ['s3zero.GP3', 's3zero.TX', 's3zero.RX', 'xiao.D2']) assert.ok(!pinNets.has(ref), ref);
+  for (const ref of ['s3zero.GP3', 's3zero.TX', 's3zero.RX']) assert.ok(!pinNets.has(ref), ref);
   // UART is crossed: TX of one side reaches RX of the other
   assert.equal(netOf('s3zero.GP12'), netOf('xiao.D7'));
   assert.equal(netOf('s3zero.GP13'), netOf('xiao.D6'));
@@ -93,10 +93,14 @@ test('sơ đồ nguyên lý: đủ mọi chân của danh sách dây, nét vẽ 
   for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
     if (segs[i].net === segs[j].net) continue;
     const touch = [0, 1].every((k) => span(segs[i], k)[0] <= span(segs[j], k)[1] && span(segs[j], k)[0] <= span(segs[i], k)[1]);
-    assert.ok(!touch, `${segs[i].net} chạm ${segs[j].net}`);
+    // Only ground may cross another wire, squarely and away from every corner and pin
+    const inside = (s, o) => { const k = o.a[0] === o.b[0] ? 0 : 1; return s.a[k] !== s.b[k] && o.a[k] > span(s, k)[0] + 8 && o.a[k] < span(s, k)[1] - 8; };
+    const crossing = [segs[i].net, segs[j].net].includes('GND') && inside(segs[i], segs[j]) && inside(segs[j], segs[i]);
+    assert.ok(!touch || crossing, `${segs[i].net} chạm ${segs[j].net}`);
   }
   for (const b of Object.values(BLOCKS)) assert.ok(b.x >= 0 && b.x + b.w <= SHEET.w && b.y + b.h <= SHEET.h);
-  assert.ok(FLAGS.GND);
+  assert.ok(!FLAGS.GND); // ground is drawn as wires
+  assert.equal(lines.filter((l) => l.wire.net === 'GND').length, WIRES.filter((w) => w.net === 'GND').length);
 });
 
 test('sơ đồ và danh sách dây trong docs khớp với mã nguồn', () => {
@@ -127,9 +131,9 @@ test('tách lớp: hai đầu dây luôn dính điểm hàn, dây trong một l�
   for (const k of [0, 0.3, 1]) for (const w of WIRES) {
     const [a, b] = [w.from, w.to].map((r) => r.split('.')[0]);
     for (const [ref, part] of [[w.from, a], [w.to, b]]) {
-      assert.ok(Math.abs(wireLift(pads[ref].p[1], a, b, k) - liftOf(part, k)) < 1e-9, `${ref} rời điểm hàn khi tách ${k}`);
+      assert.ok(Math.abs(wireLift(pads[ref].p[1], pads[ref].p[2], a, b, k) - liftOf(part, k)) < 1e-9, `${ref} rời điểm hàn khi tách ${k}`);
     }
-    if (layerOf(a) === layerOf(b)) for (const p of routes[w.id - 1].pts) assert.equal(wireLift(p[1], a, b, k), liftOf(a, k));
+    if (layerOf(a) === layerOf(b)) for (const p of routes[w.id - 1].pts) assert.equal(wireLift(p[1], p[2], a, b, k), liftOf(a, k));
   }
   for (const m of Object.keys(MODULES)) assert.ok(['base', 'deck', 'top'].includes(layerOf(m)));
 });

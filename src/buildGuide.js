@@ -16,7 +16,7 @@ export const MODULES = {
   drvR: ['DRV8833 phải', 'Lái 2 motor bên phải', 'driver', [-20, 76, 0]],
   amp: ['MAX98357A', 'Ampli loa · 19 × 18', 'audio', [16, 76, 20]],
   buck: ['Hạ áp MP1584EN', '7.4 V xuống 5 V', 'buck', [-16, 76, 20]],
-  oled: ['OLED 0.96"', '27.3 × 27.8 · khuôn mặt', 'oled', [0, 58, 52]],
+  lcd: ['LCD màu 1.47"', '38.5 × 22 · khuôn mặt', 'oled', [0, 58, 52]],
   tof: ['Cảm biến VL53L0X', 'Đo khoảng cách bằng laser', 'hcsr04', [0, 12, 66]],
   deck: ['Tấm đỡ mạch', '79 × 49 × 2', 'chassis', [0, 52, 0]],
   standoff: ['4 × Trụ M2', 'Cao 18', 'chassis', [0, 40, 0]],
@@ -35,6 +35,7 @@ const wire = (test) => WIRES.filter(test).map((w) => w.id);
 const nets = (...list) => wire((w) => list.includes(w.net));
 
 // add: modules appearing in this step, flying in from `from`; wires: ids soldered in this step
+// net: the other wires fade and the solder points of this net are named
 // look: camera direction, distance (mm) and target height
 export const STEPS = [
   {
@@ -82,9 +83,15 @@ export const STEPS = [
     look: [[0.5, 1, 0.7], 210, 38],
   },
   {
-    title: 'Nguồn pin tới các mạch', wires: wire((w) => w.net === 'VBAT' || (w.net === 'GND' && w.kind === 'power' && w.from !== 'jack.-')),
-    text: 'Dây 22 AWG từ công tắc tới MP1584EN rồi sang hai DRV8833. Mát từ P− đi cùng đường.',
+    title: 'Nguồn pin tới các mạch', wires: nets('VBAT'),
+    text: 'Dây đỏ 22 AWG từ công tắc tới IN+ của MP1584EN rồi sang VCC của hai DRV8833.',
     look: [[-0.6, 1, -0.3], 190, 38],
+  },
+  {
+    title: 'Đi dây mát GND', net: 'GND', wires: wire((w) => w.net === 'GND' && w.kind !== 'signal' && w.from !== 'jack.-'),
+    text: 'Khung nhựa không dẫn điện nên mát đi hoàn toàn bằng dây đen. Từ P− của BMS tới IN− của MP1584EN, sang hai DRV8833. Từ OUT− tách hai nhánh: một tới XIAO rồi ESP32-S3-Zero, một tới ampli.',
+    tip: 'Không lấy mát ở B− của pin. Đo thông mạch từ P− tới chân GND của từng mạch trước khi bật nguồn.',
+    look: [[-0.5, 1, 0.7], 190, 36],
   },
   {
     title: 'Chỉnh điện áp 5.3 V', focus: ['buck'],
@@ -93,8 +100,8 @@ export const STEPS = [
     look: [[-0.6, 1, 0.8], 130, 38],
   },
   {
-    title: 'Dây 5 V và 3.3 V', wires: wire((w) => w.kind === 'rail' || ['s3zero.3V3', 'drvR.EEP'].includes(w.from) && w.to.endsWith('.EEP')),
-    text: 'Cấp 5 V và mát cho hai ESP32 và ampli. Nối 3.3 V từ ESP32-S3-Zero vào chân EEP để bật hai DRV8833.',
+    title: 'Dây 5 V và 3.3 V', wires: wire((w) => w.net === '5V' || ['s3zero.3V3', 'drvR.EEP'].includes(w.from) && w.to.endsWith('.EEP')),
+    text: 'Cấp 5 V cho hai ESP32 và ampli. Nối 3.3 V từ ESP32-S3-Zero vào chân EEP để bật hai DRV8833.',
     look: [[0.3, 1, 0.6], 190, 38],
   },
   {
@@ -104,13 +111,19 @@ export const STEPS = [
     look: [[-0.5, 1, -0.6], 180, 38],
   },
   {
-    title: 'Màn hình, cảm biến, mic, loa', add: ['oled', 'tof', 'mic', 'speaker', 'antenna'], from: [0, 45, 25],
+    title: 'Màn hình, cảm biến, mic, loa', add: ['lcd', 'tof', 'mic', 'speaker', 'antenna'], from: [0, 45, 25],
     text: 'Dán các món này vào mặt trong của vỏ, hình đang ẩn vỏ để dễ nhìn. Mic đúng lỗ nhỏ trên nóc, loa đúng cụm lỗ giữa nóc.',
     look: [[0.7, 0.6, 1], 240, 38],
   },
   {
+    title: 'Mát cho mic, màn hình, cảm biến', net: 'GND', wires: wire((w) => w.net === 'GND' && w.kind === 'signal'),
+    text: 'Mát đi tiếp từ ampli lên mic rồi sang màn hình, và từ ESP32-S3-Zero tới cảm biến. Hai cầu dây ngắn: L/R với GND trên mic, CS với GND trên màn hình.',
+    tip: 'Dây 30 AWG, cắt dư 60 mm để mở được vỏ. Không nối chân loa xuống GND.',
+    look: [[0.9, 0.7, -0.6], 200, 40],
+  },
+  {
     title: 'Dây màn hình, cảm biến và âm thanh',
-    wires: wire((w) => w.kind === 'signal' && !/_IN\d$|^UART|^CELL/.test(w.net) && !w.to.endsWith('.EEP')),
+    wires: wire((w) => w.kind === 'signal' && w.net !== 'GND' && !/_IN\d$|^UART|^CELL/.test(w.net) && !w.to.endsWith('.EEP')),
     text: 'Dây 30 AWG. Cắt dư 60 mm cho các dây đi lên vỏ để mở vỏ ra không bị giật dây. Cắm ăng-ten vào XIAO.',
     tip: 'Thử mic, loa, màn hình và cảm biến trước khi đóng vỏ.',
     look: [[0.9, 0.8, 0.5], 210, 40],
@@ -128,7 +141,7 @@ export const STEPS = [
   },
 ];
 
-const IN_SHELL = new Set(['oled', 'tof', 'mic', 'spk']);
+const IN_SHELL = new Set(['lcd', 'tof', 'mic', 'spk']);
 /** Length to cut: routed length + stripping and slack; wires up to the shell get 60 mm to open it. */
 export function cutLength(w, routed) {
   if (w.net === 'ANT') return null; // comes with the board

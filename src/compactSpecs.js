@@ -43,7 +43,10 @@ export function frontPoint(x, s, depth) {
   const n = Math.sin(TILT);
   return [x, D.groundClearance + s * c - depth * n, D.len / 2 - s * n - depth * c];
 }
-export const FRONT = Object.freeze({ slope: (D.roofY - D.groundClearance) / Math.cos(TILT), tofS: 8.2, oledS: 29.1 });
+export const FRONT = Object.freeze({ slope: (D.roofY - D.groundClearance) / Math.cos(TILT), tofS: 8.2, lcdS: 29.5 });
+// 1.47" LCD lying on its side: the board sits off-centre so that the picture is centred on the face
+export const LCD = Object.freeze({ x: 1.4, w: 38.5, h: 22, viewX: -1.4, viewW: 32.35, viewH: 17.39, padX: 17.7, pins: ['GND', 'VCC', 'SCL', 'SDA', 'RES', 'DC', 'CS', 'BLK'] });
+export const lcdPadUp = (i) => (3.5 - i) * 2.54; // from the board centre, first pin on top
 
 // ---------- Boards lying on the deck: pads are soldered from above, no pin headers ----------
 export const BOARD_LIFT = 1.5; // foam tape
@@ -122,7 +125,7 @@ export function padMap() {
   out['jack.-'] = { p: [REAR.jackX - 3, REAR.y, zr], n: [0, 0, 1] };
   out['jack.+'] = { p: [REAR.jackX + 3, REAR.y, zr], n: [0, 0, 1] };
   const back = [0, -Math.sin(TILT), -Math.cos(TILT)];
-  ['GND', 'VCC', 'SCL', 'SDA'].forEach((pin, i) => { out[`oled.${pin}`] = { p: frontPoint((1.5 - i) * 2.54, FRONT.oledS + 12.2, 4.9), n: back }; });
+  LCD.pins.forEach((pin, i) => { out[`lcd.${pin}`] = { p: frontPoint(LCD.x + LCD.padX, FRONT.lcdS + lcdPadUp(i), 4.9), n: back }; });
   ['VIN', 'GND', 'SCL', 'SDA', 'GPIO1', 'XSHUT'].forEach((pin, i) => { out[`tof.${pin}`] = { p: frontPoint((2.5 - i) * 2.54, FRONT.tofS - 4.4, 5.1), n: back }; });
   ['L/R', 'WS', 'SCK'].forEach((pin, i) => { out[`mic.${pin}`] = { p: [MIC.x + (i - 1) * 2.54, MIC.y - 1.6, MIC.z - 4.6], n: [0, -1, 0] }; });
   ['SD', 'VDD', 'GND'].forEach((pin, i) => { out[`mic.${pin}`] = { p: [MIC.x + (i - 1) * 2.54, MIC.y - 1.6, MIC.z + 4.6], n: [0, -1, 0] }; });
@@ -141,8 +144,8 @@ export function computeCompactLayout() {
     return makePlacement(b.x, D.deckY + h / 2, b.z, { w: b.w, h: +h.toFixed(2), l: b.l });
   };
   const post = (x, z) => makePlacement(x, 23, z, { w: 3.6, h: 18, l: 3.6 });
-  const tilted = (s, w, h, depth) => {
-    const [x, y, z] = frontPoint(0, s, depth);
+  const tilted = (s, w, h, depth, x0 = 0) => {
+    const [x, y, z] = frontPoint(x0, s, depth);
     return makePlacement(x, y, z, { w, h, l: 4 }, -TILT);
   };
   return {
@@ -162,7 +165,7 @@ export function computeCompactLayout() {
     amp: board('amp'),
     speaker: makePlacement(SPK.x, ROOF_IN - SPK.h / 2, SPK.z, { w: SPK.w, h: SPK.h, l: SPK.l }),
     inmp441: makePlacement(MIC.x, MIC.y - 0.1, MIC.z, { w: 14, h: 3, l: 14 }),
-    oled: tilted(FRONT.oledS, 27.3, 27.8, 4.2),
+    oled: tilted(FRONT.lcdS, LCD.w, LCD.h, 4.2, LCD.x),
     tof: tilted(FRONT.tofS, 25, 12, 4.4),
     standoffs: [post(-22, 17.8), post(22, 17.8), post(-22, -17.8), post(22, -17.8)],
   };
@@ -198,17 +201,17 @@ export function wireObstacles() {
   }
   for (const k of ['battery', 'bms', 'rearSwitch', 'rearCharge', 'speaker', 'inmp441']) place(k, L[k]);
   for (const p of L.standoffs) place('standoff', p);
-  const slab = (name, sMid, w, h, d0, d1) => {
+  const slab = (name, sMid, w, h, d0, d1, x0 = 0) => {
     const n = Math.ceil(h / 3);
     for (let i = 0; i < n; i++) {
       const a = sMid - h / 2 + (h * i) / n;
       const c = [frontPoint(0, a, d0), frontPoint(0, a + h / n, d0), frontPoint(0, a, d1), frontPoint(0, a + h / n, d1)];
       const ys = c.map((p) => p[1]);
       const zs = c.map((p) => p[2]);
-      add(name, -w / 2, w / 2, Math.min(...ys), Math.max(...ys), Math.min(...zs), Math.max(...zs));
+      add(name, x0 - w / 2, x0 + w / 2, Math.min(...ys), Math.max(...ys), Math.min(...zs), Math.max(...zs));
     }
   };
-  slab('oled', FRONT.oledS, 27.3, 27.8, 2, 4.9);
+  slab('lcd', FRONT.lcdS, LCD.w, LCD.h, 2, 4.9, LCD.x);
   slab('tof', FRONT.tofS, 25, 12, 2, 5.1);
   slab('front', FRONT.slope / 2, D.bodyW, FRONT.slope, 0, 2);
   return list;

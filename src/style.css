@@ -612,3 +612,7 @@ body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { height: min(clamp(
 #part-card tr:not(.nc):has(td) { cursor: pointer; }
 #part-card tr:not(.nc):has(td):hover { background: #ffedd5; }
 #part-card .nc { color: #7b818b; }
+#part-card tr.active { background: #fed7aa; }
+#btn-gnd { align-self: flex-start; }
+#btn-gnd[aria-pressed='true'] { background: #1e293b; border-color: #1e293b; color: #fff; }
+#part-card td:nth-child(4) { white-space: nowrap; }
