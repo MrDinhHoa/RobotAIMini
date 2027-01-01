@@ -4,6 +4,8 @@
  */
 import * as THREE from 'three';
 import { MODULES, STEPS, cutLength, moduleKey } from './buildGuide.js';
+import { LAYERS, LIFT, MAX_LIFT, layerOf, liftOf, wireLift } from './layers.js';
+import { PART_DATA, partPicture, pinTable } from './partArt.js';
 import { SHEET, buildSchematicSVG } from './schematic.js';
 import { GROUPS, KINDS, NETS, WIRES, pinName } from './wiring.js';
 import routes from './wireRoutes.json' with { type: 'json' };
@@ -43,6 +45,10 @@ export function createViews(ctx) {
   let sel = { net: null, wire: null, part: null }; // one net, one wire of it, or all wires of a part
   let chosen = null; // Set of highlighted wire ids, null = all
   const hiddenGroups = new Set();
+  const hiddenLayers = new Set();
+  let split = 0; // wiring view: how far the layers are apart, 0..1
+  let splitGoal = 0.55;
+  let bentAt = null; // split the wire meshes are currently shaped for
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Robot parts ----------
@@ -59,10 +65,36 @@ export function createViews(ctx) {
     for (const g of [robot.gDrive, robot.gDeck1, robot.gDeck2, robot.gHead]) for (const c of g.children) add(c, moduleKey(c.userData.mod));
     add(robot.gShell, 'shell');
     wires = [...robot.gWires.children];
-    for (const w of wires) w.userData.count = w.geometry.index.count;
+    for (const w of wires) {
+      w.userData.count = w.geometry.index.count;
+      w.userData.base = w.geometry.attributes.position.array.slice();
+      w.userData.points = w.userData.path.points.map((p) => p.clone());
+      w.userData.ends = [WIRES[w.userData.wireId - 1].from, WIRES[w.userData.wireId - 1].to].map((r) => r.split('.')[0]);
+    }
+    bentAt = 0;
     robot.root.add(...pulses);
     layout();
     paintWires();
+  }
+
+  /** Stretches every wire to the current distance between the layers. */
+  function bendWires() {
+    const s = view === 'wiring' ? ease(split) : 0;
+    if (s === bentAt) return;
+    bentAt = s;
+    for (const w of wires) {
+      const { base, points, ends, path } = w.userData;
+      const pos = w.geometry.attributes.position;
+      const ring = pos.count / points.length;
+      points.forEach((p, i) => {
+        const up = wireLift(p.y, ends[0], ends[1], s);
+        path.points[i].y = p.y + up;
+        for (let j = i * ring; j < (i + 1) * ring; j++) pos.array[j * 3 + 1] = base[j * 3 + 1] + up;
+      });
+      pos.needsUpdate = true;
+      w.geometry.computeBoundingSphere();
+      w.userData.cum = null;
+    }
   }
 
   const offsetOf = (o, [x, y, z], amount) =>
@@ -95,13 +127,16 @@ export function createViews(ctx) {
           visible = t > 0;
         }
       } else if (view === 'wiring') {
-        visible = o.key !== 'shell' && o.key !== 'wheel';
+        visible = o.key !== 'shell' && o.key !== 'wheel' && !hiddenLayers.has(layerOf(o.key));
+        dir = [0, 1, 0];
+        amount = liftOf(o.key, ease(split));
       }
       o.obj.visible = visible;
       if (o.key === 'shell' && view === 'robot') continue;
       o.obj.position.copy(o.home).add(offsetOf(o, dir, amount));
       o.shift = offsetOf(o, dir, amount);
     }
+    bendWires();
     if (view === 'robot') return;
     robot.gWires.visible = view === 'build' || view === 'wiring';
     const t = still ? 1 : (now - stepAt - (s.add ? 1700 : 350)) / 1600;
@@ -112,19 +147,20 @@ export function createViews(ctx) {
       if (view === 'build') part = done.has(id) ? 1 : s.wires?.includes(id) ? ease(t) : 0;
       const total = m.userData.count;
       m.geometry.setDrawRange(0, part >= 1 ? Infinity : Math.floor((total * part) / 42) * 42);
-      m.visible = part > 0 && (view !== 'wiring' || !hiddenGroups.has(m.userData.group));
+      m.visible = part > 0 && (view !== 'wiring' || (!hiddenGroups.has(m.userData.group) && !m.userData.ends.some((p) => hiddenLayers.has(layerOf(p)))));
     }
   }
 
   function paintWires() {
-    // Parts under the roof would hide the wires below them
+    // Parts under the roof would hide the wires below them while the layers are close
+    const ghost = view === 'wiring' && splitGoal < 0.25;
     for (const o of objects) {
       if (!['speaker', 'mic', 'antenna'].includes(o.key)) continue;
       o.obj.traverse((m) => {
         if (!m.isMesh) return;
-        m.material.transparent = view === 'wiring';
-        m.material.opacity = view === 'wiring' ? 0.3 : 1;
-        m.material.depthWrite = view !== 'wiring';
+        m.material.transparent = ghost;
+        m.material.opacity = ghost ? 0.3 : 1;
+        m.material.depthWrite = !ghost;
         m.material.needsUpdate = true;
       });
     }
@@ -203,7 +239,7 @@ export function createViews(ctx) {
     if (!show) return;
     const w = wrap.clientWidth;
     const h = wrap.clientHeight;
-    const used = calls.filter((c) => view === 'explode' || NET_PARTS[c.key]);
+    const used = calls.filter((c) => view === 'explode' || (NET_PARTS[c.key] && !hiddenLayers.has(layerOf(c.key))));
     for (const c of used) {
       // Of repeated parts, point at the copy nearest to the camera
       let best = Infinity;
@@ -225,7 +261,8 @@ export function createViews(ctx) {
       });
     }
     const top = 48;
-    const bottom = h - 16;
+    const bottom = h - (view === 'wiring' ? $('layer-bar').offsetHeight + 24 : 16);
+    const inset = Math.max(10, (w - 1060) / 2); // on wide screens the labels stay near the model
     for (const side of ['l', 'r']) {
       const col = used.filter((c) => c.side === side).sort((a, b) => a.p[1] - b.p[1]);
       const gap = Math.min(44, (bottom - top) / col.length);
@@ -237,7 +274,9 @@ export function createViews(ctx) {
       });
       for (const c of col) {
         c.y = c.y === null ? c.goal : c.y + (c.goal - c.y) * 0.18;
-        const edge = c.tag.offsetWidth + 14;
+        const edge = c.tag.offsetWidth + inset + 4;
+        c.tag.style[side === 'l' ? 'left' : 'right'] = `${inset}px`;
+        c.tag.style[side === 'l' ? 'right' : 'left'] = 'auto';
         const x = side === 'l' ? edge : w - edge;
         c.tag.style.top = `${c.y}px`;
         c.line.setAttribute('points', `${x},${c.y} ${c.p[0]},${c.p[1]}`);
@@ -251,7 +290,7 @@ export function createViews(ctx) {
   function captionCalls() {
     sidesAt = 0;
     for (const c of calls) {
-      const off = view === 'wiring' && !NET_PARTS[c.key];
+      const off = view === 'wiring' && (!NET_PARTS[c.key] || hiddenLayers.has(layerOf(c.key)));
       for (const n of [c.tag, c.line, c.dot]) n.style.display = off ? 'none' : '';
       c.tag.lastChild.textContent = view === 'wiring' ? `${wiresOf(c.key).length} dây` : MODULES[c.key][1];
       c.tag.classList.toggle('active', view === 'wiring' && sel.part === c.key);
@@ -270,7 +309,7 @@ export function createViews(ctx) {
     const w = wrap.clientWidth;
     const side = w < 620 ? 92 : 176; // room taken by the labels
     const wide = 250 / (0.728 * camera.aspect * Math.max(0.3, (w - 2 * side) / w));
-    ctx.flyLocal([0, 131, 0], [0.72, 0.42, 1], Math.max(465, wide), 900);
+    ctx.flyLocal([0, 127, 0], [0.72, 0.42, 1], Math.max(482, wide), 900);
   }
   function isolate(key, partId) {
     isolated = key;
@@ -337,6 +376,48 @@ export function createViews(ctx) {
     goStep(autoplay && step === STEPS.length - 1 ? 0 : step, true);
   });
 
+  // ---------- Layers of the wiring view ----------
+  const splitEl = $('sl-split');
+  const splitText = () => { $('val-split').textContent = splitGoal ? `${Math.round(splitGoal * 100)}%` : 'như thật'; };
+  function frameWiring(ms, dir) {
+    const w = wrap.clientWidth;
+    const free = Math.max(0.3, (w - 2 * (w < 620 ? 80 : 150)) / w);
+    // Aim at the layers that are switched on
+    const on = Object.keys(LAYERS).filter((id) => !hiddenLayers.has(id));
+    const lifts = on.map((id) => LIFT[id] * ease(splitGoal));
+    const lo = Math.min(...lifts, MAX_LIFT);
+    const hi = Math.max(...lifts, 0);
+    const up = Math.max(0, hi - lo);
+    const mid = on.length ? (lo + hi) / 2 : 0;
+    const bar = ($('layer-bar').offsetHeight + 10) / wrap.clientHeight; // share of the picture under the controls
+    const dist = Math.max((138 + up * 1.2) / (1 - bar), 108 / (0.728 * camera.aspect * free));
+    ctx.flyLocal([0, 29 + mid - dist * 0.33 * bar, 0], dir, dist, ms);
+  }
+  splitEl.addEventListener('input', () => {
+    splitGoal = Number(splitEl.value) / 100;
+    split = splitGoal;
+    splitText();
+    paintWires();
+    frameWiring(200, null);
+    ctx.refreshTags();
+  });
+  for (const [id, name] of Object.entries(LAYERS)) {
+    const b = el('button', '', name);
+    b.dataset.layer = id;
+    b.setAttribute('aria-pressed', 'true');
+    b.addEventListener('click', () => {
+      if (!hiddenLayers.delete(id)) hiddenLayers.add(id);
+      b.setAttribute('aria-pressed', String(!hiddenLayers.has(id)));
+      layout();
+      captionCalls();
+      frameWiring(500, null);
+      ctx.refreshTags();
+      ctx.changed();
+    });
+    $('layer-buttons').append(b);
+  }
+  splitText();
+
   // ---------- Wire list, shared by the wiring and schematic views ----------
   const filterEl = $('wire-filters');
   for (const [id, name] of Object.entries(GROUPS)) {
@@ -366,9 +447,39 @@ export function createViews(ctx) {
     wireRows.push(r);
     wireList.append(r);
   }
+  // ---------- Detail card of the chosen part: picture, data, every pin ----------
+  const cardEl = $('part-card');
+  function showCard(part) {
+    cardEl.hidden = !part;
+    cardEl.replaceChildren();
+    if (!part) return;
+    const ids = part === 'motor' ? [sel.one ?? 'mFR'] : NET_PARTS[part];
+    const [title, sub, data, about] = PART_DATA[ids[0]];
+    const pic = el('div', 'pic');
+    pic.innerHTML = partPicture(ids[0]);
+    cardEl.append(pic, el('h3', '', ids[0][0] === 'm' && part === 'motor' ? `Motor ${title.toLowerCase()}` : title), el('p', 'hint', [sub, ...data].filter(Boolean).join(' · ')), el('p', '', about));
+    const table = el('table');
+    const head = el('tr');
+    for (const t of ['Chân', 'Công dụng', 'Nối tới']) head.append(el('th', '', t));
+    table.append(head);
+    for (const p of pinTable(ids[0])) {
+      const tr = el('tr', p.net ? '' : 'nc');
+      const name = el('td');
+      const dot = el('i');
+      if (p.net) dot.style.background = NETS[p.net][1];
+      name.append(dot, el('b', '', p.pin), p.gpio === undefined ? '' : ` IO${p.gpio}`);
+      tr.append(name, el('td', '', p.role), el('td', '', p.net ? p.to.map(pinName).join(', ') : 'để hở'));
+      if (p.net) tr.addEventListener('click', () => select(p.net));
+      table.append(tr);
+    }
+    cardEl.append(table);
+  }
+
   const wireInfo = $('wire-info');
-  function select(net, wire = null, part = null) {
-    sel = net ? { net, wire, part: null } : { net: null, wire: null, part };
+  /** `one` = the exact motor that was clicked, for its own card. */
+  function select(net, wire = null, part = null, one = null) {
+    sel = net ? { net, wire, part: null } : { net: null, wire: null, part, one };
+    showCard(sel.part);
     chosen = net ? new Set(WIRES.filter((w) => w.net === net).map((w) => w.id)) : part ? new Set(wiresOf(part).map((w) => w.id)) : null;
     for (const r of wireRows) {
       const id = Number(r.dataset.wire);
@@ -387,6 +498,7 @@ export function createViews(ctx) {
       wireInfo.textContent = 'Bấm một sợi dây hoặc một linh kiện để làm nổi';
     }
     sheet.classList.toggle('sel', !!chosen);
+    for (const g of sheet.querySelectorAll('[data-part]')) g.classList.toggle('pick', !!part && (one ?? g.dataset.part) === g.dataset.part && !!NET_PARTS[part]?.includes(g.dataset.part));
     for (const g of sheet.querySelectorAll('.net')) {
       const mine = g.dataset.wire ? chosen?.has(Number(g.dataset.wire)) : NET_PARTS[part]?.includes(g.dataset.ref.split('.')[0]);
       g.classList.toggle('on', !!(net ? g.dataset.net === net : mine));
@@ -465,7 +577,7 @@ export function createViews(ctx) {
     const g = e.target.closest('.net');
     const partId = e.target.closest('[data-part]')?.dataset.part;
     const key = Object.keys(NET_PARTS).find((m) => NET_PARTS[m].includes(partId));
-    if (!g) select(null, null, key === sel.part ? null : key);
+    if (!g) select(null, null, key === sel.part && (sel.one ?? partId) === partId ? null : key, key === 'motor' ? partId : null);
     else if (g.dataset.net === sel.net && (!g.dataset.wire || Number(g.dataset.wire) === sel.wire)) select(null);
     else select(g.dataset.net, g.dataset.wire ? Number(g.dataset.wire) : null);
   });
@@ -502,14 +614,13 @@ export function createViews(ctx) {
     if (view === 'explode') flyExplode();
     else if (view === 'build') goStep(step);
     else if (view === 'wiring') {
-      const w = wrap.clientWidth;
-      const free = Math.max(0.3, (w - 2 * (w < 620 ? 80 : 150)) / w);
-      ctx.flyLocal([0, 34, 0], [-0.55, 1.1, 0.75], Math.max(165, 108 / (0.728 * camera.aspect * free)), 800);
+      split = 0;
+      frameWiring(900, [-0.62, 0.72, 0.85]);
     }
     else if (view === 'schematic') fitSheet();
     layout();
     paintWires();
-    select(sel.net, sel.wire, sel.part);
+    select(sel.net, sel.wire, sel.part, sel.one);
     ctx.highlight();
   }
   document.querySelectorAll('button[data-view]').forEach((b) => b.addEventListener('click', () => set(b.dataset.view)));
@@ -531,7 +642,14 @@ export function createViews(ctx) {
         if (k < 1) k = still ? 1 : Math.min(1, k + dt / 1.3);
         layout();
         updateCalls(now);
-      } else if (view === 'wiring') updateCalls(now);
+      } else if (view === 'wiring') {
+        if (split < splitGoal) { // opens up by itself when the view is entered
+          split = still ? splitGoal : Math.min(splitGoal, split + dt * 0.6);
+          layout();
+          if (split === splitGoal) ctx.refreshTags();
+        }
+        updateCalls(now);
+      }
       else if (view === 'build') {
         layout();
         const s = STEPS[step];
@@ -545,8 +663,9 @@ export function createViews(ctx) {
     /** Labels at the solder points of the chosen wire or net. */
     tags() {
       if (view !== 'wiring' || !robot?.pads || !sel.net) return [];
+      const lift = (ref) => new THREE.Vector3(0, liftOf(ref.split('.')[0], ease(split)), 0);
       const refs = sel.wire ? [WIRES[sel.wire - 1].from, WIRES[sel.wire - 1].to] : [...new Set(WIRES.filter((w) => w.net === sel.net).flatMap((w) => [w.from, w.to]))];
-      return refs.map((ref) => ({ pos: new THREE.Vector3(...robot.pads[ref].p), text: pinName(ref), color: '#9a3412' }));
+      return refs.map((ref) => ({ pos: new THREE.Vector3(...robot.pads[ref].p).add(lift(ref)), text: pinName(ref), color: '#9a3412' }));
     },
     /** Returns true when the click was used. `hitsAt(dx, dy)` raycasts near the pointer. */
     pick(hitsAt) {
@@ -572,6 +691,9 @@ export function createViews(ctx) {
       }
       return view !== 'robot';
     },
-    debug: () => ({ view, step: step + 1, steps: STEPS.length, isolated, net: sel.net, wire: sel.wire, part: sel.part, visibleParts: objects.filter((o) => o.obj.visible).length, visibleWires: wires.filter((w) => w.visible && robot.gWires.visible).length }),
+    onGround: () => view !== 'wiring' || !hiddenLayers.has('base'),
+    /** Extra height of the model in this view, for the camera presets. */
+    extraHeight: () => (view === 'wiring' ? MAX_LIFT * ease(splitGoal) : 0),
+    debug: () => ({ view, split: splitGoal, step: step + 1, steps: STEPS.length, isolated, net: sel.net, wire: sel.wire, part: sel.part, visibleParts: objects.filter((o) => o.obj.visible).length, visibleWires: wires.filter((w) => w.visible && robot.gWires.visible).length }),
   };
 }

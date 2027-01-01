@@ -33,8 +33,10 @@
           <button data-view="build">Lắp từng bước</button>
           <button data-view="wiring">Đi dây bên trong</button>
           <button data-view="schematic">Sơ đồ nguyên lý</button>
+          <button id="btn-wide" class="tool" aria-pressed="false">Ẩn bảng bên</button>
+          <button id="btn-full" class="tool">Toàn màn hình</button>
         </nav>
-        <div class="toolbar">
+        <div class="toolbar" data-in="robot wiring schematic">
           <div class="btn-group" data-in="robot wiring">
             <button data-cam="iso" class="btn">Góc 3D</button>
             <button data-cam="top" class="btn">Từ trên</button>
@@ -56,7 +58,6 @@
               <label class="toggle"><input id="chk-follow" type="checkbox" checked /> Bám theo xe</label>
               <button id="btn-reset" class="btn">Về (0,0)</button>
             </span>
-            <button id="btn-full" class="btn">Toàn màn hình</button>
           </div>
         </div>
 
@@ -78,6 +79,10 @@
             <button id="btn-prev">← Trước</button>
             <button id="btn-play">Tự chạy</button>
             <button id="btn-next" class="next">Bước tiếp →</button>
+          </div>
+          <div id="layer-bar" data-in="wiring" hidden>
+            <label>Tách lớp <input id="sl-split" type="range" min="0" max="100" value="55" /><strong id="val-split"></strong></label>
+            <div id="layer-buttons" role="group" aria-label="Hiện hoặc ẩn từng lớp"></div>
           </div>
           <div id="schematic" data-in="schematic" hidden></div>
 
@@ -161,6 +166,7 @@
             <span class="hint">Cỡ dây · chiều dài cắt</span>
           </div>
           <div id="wire-filters" class="chips" data-in="wiring"></div>
+          <div id="part-card" hidden></div>
           <p id="wire-info">Bấm một sợi dây hoặc một linh kiện để làm nổi</p>
           <div id="wire-list"></div>
         </div>

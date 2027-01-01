@@ -5,6 +5,8 @@ import { padMap } from '../../src/compactSpecs.js';
 import { KINDS, NETS, PARTS, WIRES } from '../../src/wiring.js';
 import { MODULES, STEPS, wireTable } from '../../src/buildGuide.js';
 import routes from '../../src/wireRoutes.json' with { type: 'json' };
+import { ART, PART_DATA, pinTable } from '../../src/partArt.js';
+import { layerOf, liftOf, wireLift } from '../../src/layers.js';
 import { BLOCKS, FLAGS, SHEET, buildSchematicSVG, schematicGeometry } from '../../src/schematic.js';
 
 // Pin -> nets, and net -> pins
@@ -62,6 +64,13 @@ test('quy tắc điện: đúng mức điện áp và mát chung cho từng mạ
 test('sơ đồ nguyên lý: đủ mọi chân của danh sách dây, nét vẽ không cắt linh kiện, không chập nhau', () => {
   const { pins, lines, flags } = schematicGeometry();
   assert.deepEqual(Object.keys(pins).filter((r) => !pinNets.has(r)), []);
+  // Side panel and sheet agree on every pin, used or open
+  for (const [id, b] of Object.entries(BLOCKS)) {
+    const open = [...(b.ncl ?? []), ...(b.ncr ?? [])].map(([p]) => p).sort();
+    assert.deepEqual(pinTable(id).filter((p) => !p.net).map((p) => p.pin).sort(), open, `${id}: chân để hở`);
+    assert.deepEqual(pinTable(id).filter((p) => p.net).map((p) => p.ref).sort(), [...pinNets.keys()].filter((r) => r.startsWith(`${id}.`)).sort(), id);
+    assert.ok(ART[id] && PART_DATA[id].length === 4, id);
+  }
   const drawn = new Map(); // pin -> net as drawn
   for (const f of flags) if (f.ref) drawn.set(f.ref, f.net);
   for (const { wire, pts } of lines) {
@@ -111,4 +120,16 @@ test('lắp từng bước: mỗi linh kiện và mỗi sợi dây xuất hiện
       for (const m of need) assert.ok(present.has(m), `bước "${s.title}" hàn vào ${m} khi chưa lắp`);
     }
   }
+});
+
+test('tách lớp: hai đầu dây luôn dính điểm hàn, dây trong một lớp không bị biến dạng', () => {
+  const pads = padMap();
+  for (const k of [0, 0.3, 1]) for (const w of WIRES) {
+    const [a, b] = [w.from, w.to].map((r) => r.split('.')[0]);
+    for (const [ref, part] of [[w.from, a], [w.to, b]]) {
+      assert.ok(Math.abs(wireLift(pads[ref].p[1], a, b, k) - liftOf(part, k)) < 1e-9, `${ref} rời điểm hàn khi tách ${k}`);
+    }
+    if (layerOf(a) === layerOf(b)) for (const p of routes[w.id - 1].pts) assert.equal(wireLift(p[1], a, b, k), liftOf(a, k));
+  }
+  for (const m of Object.keys(MODULES)) assert.ok(['base', 'deck', 'top'].includes(layerOf(m)));
 });

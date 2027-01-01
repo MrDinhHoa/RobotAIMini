@@ -23,9 +23,7 @@ body {
 }
 
 #app {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 10px 14px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -36,8 +34,7 @@ body {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 4px 10px;
 }
 
 .topbar h1 {
@@ -84,7 +81,7 @@ body {
   gap: 12px;
 }
 @media (min-width: 1024px) {
-  .workspace { grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr); align-items: start; }
+  .workspace { grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 400px); align-items: start; }
 }
 
 .viewport-card, .panel {
@@ -138,7 +135,7 @@ body {
 .canvas-wrap {
   position: relative;
   width: 100%;
-  height: clamp(440px, 62vh, 760px);
+  height: clamp(440px, calc(100vh - var(--canvas-top, 215px) - 12px), 1400px);
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -418,8 +415,17 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .detail-box .muted strong { color: var(--text); }
 .part-btn.active { background: #ffedd5 !important; }
 
-/* The study views have no control bars below, so the picture gets that space */
-body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { height: min(clamp(440px, calc(100vh - 205px), 980px), 118vw); }
+/* The study views have no control bars below, so the picture fills the window */
+body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { height: min(clamp(440px, calc(100vh - var(--canvas-top, 190px) - 12px), 1400px), 125vw); }
+@media (min-width: 1024px) {
+  body:not([data-view='robot']) .viewport-card { height: max(480px, calc(100vh - 62px)); }
+  body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { flex: 1; height: auto; min-height: 0; }
+  body:not([data-view='robot']) .sidebar { max-height: max(480px, calc(100vh - 62px)); overflow-y: auto; }
+  body.wide .workspace { grid-template-columns: minmax(0, 1fr); }
+  body.wide .sidebar { display: none; }
+}
+@media (max-width: 1023px) { #btn-wide { display: none; } } /* the side panel is already below the picture */
+@media (min-width: 1024px) { .subtitle { display: none; } }
 
 /* View switcher */
 .view-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 10px; background: var(--dark); }
@@ -562,3 +568,47 @@ body:not([data-view='robot']) .canvas-wrap:not(:fullscreen) { height: min(clamp(
   .callout span { display: none; }
 }
 .callout.active strong { color: var(--primary); text-decoration: underline; }
+
+.view-tabs .tool { flex: 0 0 auto; border-color: transparent; color: #d1d5db; font-weight: 500; }
+
+/* Layer controls of the wiring view */
+#layer-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 16px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+}
+#layer-bar label { display: flex; align-items: center; gap: 9px; font-weight: 600; white-space: nowrap; }
+#layer-bar input { width: clamp(110px, 16vw, 240px); height: 30px; accent-color: #ea580c; }
+#val-split { min-width: 54px; font-variant-numeric: tabular-nums; color: var(--primary); }
+#layer-buttons { display: flex; gap: 6px; }
+#layer-buttons button { min-height: 36px; padding: 0 11px; border: 1px solid #ea580c; border-radius: 8px; background: #ffedd5; color: #7c2d12; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#layer-buttons [aria-pressed='false'] { border-color: var(--border); background: #fff; color: var(--muted); text-decoration: line-through; }
+@media (pointer: coarse) { #layer-buttons button { min-height: 44px; } }
+
+/* Detail card of a part */
+#part-card { padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); font-size: 12.5px; line-height: 1.45; }
+#part-card .pic { display: grid; place-items: center; margin-bottom: 9px; padding: 10px; border-radius: 7px; background: #fff; }
+#part-card .pic svg { width: 100%; max-height: 230px; }
+#part-card .pic text { font-family: inherit; }
+#part-card h3 { font-size: 15px; }
+#part-card p { margin: 3px 0 6px; }
+#part-card table { width: 100%; border-collapse: collapse; }
+#part-card th { text-align: left; font-size: 11.5px; color: var(--muted); }
+#part-card td, #part-card th { padding: 5px 6px 5px 0; border-top: 1px solid #e6e0d3; vertical-align: top; }
+#part-card td:first-child { white-space: nowrap; }
+#part-card td i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.3); }
+#part-card tr:not(.nc):has(td) { cursor: pointer; }
+#part-card tr:not(.nc):has(td):hover { background: #ffedd5; }
+#part-card .nc { color: #7b818b; }

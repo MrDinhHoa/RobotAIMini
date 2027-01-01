@@ -23,8 +23,10 @@ Trái/phải tính theo thân robot. Chọn góc nhìn **Sau xe (lái)** để l
 - **Robot:** xem kích thước, soi vỏ, lái thử.
 - **Tách rời:** mọi linh kiện bung ra kèm nhãn. Bấm một linh kiện để xem riêng.
 - **Lắp từng bước:** 16 bước từ khay đáy tới lắp bánh, gồm cả thứ tự hàn dây.
-- **Đi dây bên trong:** đủ 58 sợi dây đúng đường đi, cỡ dây và màu. Bấm một sợi hoặc một linh kiện để làm nổi.
-- **Sơ đồ nguyên lý:** kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
+- **Đi dây bên trong:** đủ 58 sợi dây đúng đường đi, cỡ dây và màu. Kéo **Tách lớp** để tách ba lớp đáy, mạch, nóc ra xa nhau; bật tắt từng lớp; bấm một sợi hoặc một linh kiện để làm nổi.
+- **Sơ đồ nguyên lý:** vẽ đúng hình từng linh kiện và vị trí từng chân. Bấm vào linh kiện để xem thông số và bảng chân; kéo để di chuyển, chụm hoặc cuộn để phóng to, tải về dạng SVG.
+
+Nút **Ẩn bảng bên** và **Toàn màn hình** ở góc phải cho khung nhìn rộng nhất.
 
 Bốn chế độ sau chỉ có cho bản nhỏ nhất Ø48. Mở thẳng một cấu hình bằng địa chỉ: `?xe=48|60|80` và `?xem=explode|build|wiring|schematic`.
 

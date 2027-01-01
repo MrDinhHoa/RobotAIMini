@@ -340,7 +340,9 @@ const views = createViews({
     document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
     robot.root.updateMatrixWorld();
     const t = robot.root.localToWorld(new THREE.Vector3(...target));
-    const d = new THREE.Vector3(...dir).normalize().applyAxisAngle(Y_AXIS, state.yaw);
+    const d = dir
+      ? new THREE.Vector3(...dir).normalize().applyAxisAngle(Y_AXIS, state.yaw)
+      : camera.position.clone().sub(controls.target).normalize(); // keep looking from the same side
     flyCamera(d.multiplyScalar(dist).add(t), t, ms);
   },
 });
@@ -718,8 +720,8 @@ function setCameraPreset(preset) {
   document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === preset));
   // Step back on narrow canvases and when the exploded stack gets tall
   const size = isCompact() ? 0.52 : 1;
-  const fit = size * Math.max(1, 1.45 / camera.aspect) * (1 + state.explode * 0.011);
-  const target = new THREE.Vector3(state.x, cfg.y * size + state.explode * 1.25, state.z);
+  const fit = size * Math.max(1, 1.45 / camera.aspect) * (1 + state.explode * 0.011) * (1 + views.extraHeight() / 120);
+  const target = new THREE.Vector3(state.x, cfg.y * size + state.explode * 1.25 + views.extraHeight() / 2, state.z);
   const pos = new THREE.Vector3(...cfg.pos).multiplyScalar(fit).applyAxisAngle(Y_AXIS, state.yaw).add(target);
   flyCamera(pos, target);
 }
@@ -758,6 +760,12 @@ btnFocus.addEventListener('click', focusSelectedPart);
 btnFull.addEventListener('click', () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else canvasWrap.requestFullscreen?.().catch(() => {});
+});
+const btnWide = document.getElementById('btn-wide');
+btnWide.addEventListener('click', () => {
+  const wide = document.body.classList.toggle('wide');
+  btnWide.textContent = wide ? 'Hiện bảng bên' : 'Ẩn bảng bên';
+  btnWide.setAttribute('aria-pressed', String(wide));
 });
 document.addEventListener('fullscreenchange', () => {
   btnFull.textContent = document.fullscreenElement ? 'Thu nhỏ' : 'Toàn màn hình';
@@ -1100,6 +1108,9 @@ const MAX_DPR = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
 const projVec = new THREE.Vector3();
 
 function resizeRenderer() {
+  // The picture ends at the bottom of the window however many rows the toolbar wraps to
+  const top = Math.round(canvasWrap.getBoundingClientRect().top + window.scrollY);
+  if (top > 0) document.documentElement.style.setProperty('--canvas-top', `${top}px`);
   const w = Math.max(1, canvasWrap.clientWidth || 800);
   const h = Math.max(1, canvasWrap.clientHeight || 460);
   const dpr = state.qualityMode === 'eco' ? 1 : Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -1123,6 +1134,9 @@ function resizeRenderer() {
 
 const resizeObserver = new ResizeObserver(resizeRenderer);
 resizeObserver.observe(canvasWrap);
+resizeObserver.observe(document.querySelector('.toolbar'));
+resizeObserver.observe(document.querySelector('.topbar'));
+window.addEventListener('resize', resizeRenderer);
 
 function projectDimLabels() {
   if (!robot || (!chkDims.checked && state.view === 'robot')) return;
@@ -1364,6 +1378,7 @@ function animate(now) {
   stepCamera(now);
   controls.update();
   views.update(now, dt);
+  contactShadowGroup.visible = views.onGround();
   if (state.qualityMode === 'high' && bloomAvailable && composer) {
     try {
       composer.render();

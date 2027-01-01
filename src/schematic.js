@@ -2,41 +2,43 @@
  * schematic.js — wiring schematic (SVG) of the Ø48 robot, drawn from the same netlist as the 3D harness.
  * Supplies and ground use flags: every flag with the same name is one net.
  */
+import { ART, PART_DATA, drawPart } from './partArt.js';
 import { NETS, WIRES, XIAO_GPIO } from './wiring.js';
 
-export const SHEET = { w: 1680, h: 1130 };
+export const SHEET = { w: 2290, h: 1660 };
 
 // Pins: l/r = [name, y], t/b = [name, x]. Rows are aligned so signal wires run straight.
+// nc = pins left open; art = pixels per millimetre of the drawing
 export const BLOCKS = {
-  bat: { x: 40, y: 145, w: 170, h: 120, title: 'PIN LiPo 2S', sub: '2 × 803040 · 7.4 V', r: [['B+', 175], ['BM', 205], ['B-', 235]] },
-  bms: { x: 320, y: 145, w: 150, h: 120, title: 'BMS 2S', sub: '8.4 V · 5 A', l: [['B+', 175], ['BM', 205], ['B-', 235]], r: [['P+', 175], ['P-', 235]] },
-  sw: { x: 650, y: 145, w: 120, h: 60, title: 'CÔNG TẮC', l: [['1', 175]], r: [['2', 175]] },
-  jack: { x: 650, y: 240, w: 120, h: 76, title: 'SẠC 8.4 V', sub: 'CC/CV 2S', l: [['+', 262], ['-', 290]] },
-  buck: { x: 940, y: 145, w: 180, h: 90, title: 'MP1584EN', sub: 'hạ áp, chỉnh 5.3 V', l: [['IN+', 175]], r: [['5V', 175, 'OUT+']], b: [['IN-', 975], ['OUT-', 1085]] },
+  bat: { x: 40, y: 170, w: 240, h: 190, art: 2.9, r: [['B+', 235], ['BM', 270], ['B-', 305]] },
+  bms: { x: 420, y: 170, w: 250, h: 190, art: 3.8, l: [['B+', 235], ['BM', 270], ['B-', 305]], r: [['P+', 235], ['P-', 305]] },
+  sw: { x: 860, y: 170, w: 180, h: 128, art: 4.6, l: [['1', 235]], r: [['2', 235]] },
+  jack: { x: 860, y: 316, w: 180, h: 130, art: 4.4, l: [['+', 372], ['-', 405]] },
+  buck: { x: 1230, y: 170, w: 280, h: 230, art: 4.9, l: [['IN+', 235]], r: [['5V', 235, 'OUT+']], b: [['IN-', 1280], ['OUT-', 1460]] },
 
-  mic: { x: 210, y: 400, w: 160, h: 110, title: 'INMP441', sub: 'micro I2S', r: [['WS', 430], ['SCK', 455], ['SD', 480]], t: [['VDD', 290]], b: [['L/R', 250], ['GND', 330]] },
-  oled: { x: 210, y: 610, w: 160, h: 84, title: 'OLED 0.96"', sub: 'I2C 0x3C', r: [['SDA', 640], ['SCL', 665]], t: [['VCC', 290]], b: [['GND', 290]] },
-  amp: { x: 170, y: 795, w: 200, h: 110, title: 'MAX98357A', sub: 'ampli I2S 3 W', l: [['SPK+', 835], ['SPK-', 865]], r: [['DIN', 825], ['BCLK', 850], ['LRC', 875]], t: [['VIN', 290]], b: [['GND', 290]], nc: 'SD, GAIN để hở' },
-  spk: { x: 30, y: 808, w: 90, h: 84, title: 'LOA', sub: '8 Ω 2 W', r: [['+', 835], ['-', 865]] },
+  mic: { x: 280, y: 525, w: 220, h: 190, art: 5.6, r: [['WS', 590], ['SCK', 618], ['SD', 646]], t: [['VDD', 390]], b: [['L/R', 335], ['GND', 445]] },
+  oled: { x: 280, y: 795, w: 220, h: 232, art: 4.1, r: [['SDA', 885], ['SCL', 913]], t: [['VCC', 390]], b: [['GND', 390]] },
+  amp: { x: 240, y: 1110, w: 260, h: 225, art: 4.8, l: [['SPK+', 1185], ['SPK-', 1225]], r: [['DIN', 1175], ['BCLK', 1203], ['LRC', 1231]], t: [['VIN', 390]], b: [['GND', 390]], ncr: [['SD', 1259], ['GAIN', 1287]] },
+  spk: { x: 30, y: 1125, w: 140, h: 165, art: 3, r: [['+', 1185], ['-', 1225]] },
   xiao: {
-    x: 490, y: 400, w: 200, h: 505, title: 'XIAO ESP32S3', sub: 'Xiaozhi AI', ty: 745, nc: 'D2 để hở',
-    l: [['D0', 430], ['D1', 455], ['D3', 480], ['D4', 640], ['D5', 665], ['D10', 825], ['D9', 850], ['D8', 875]],
-    r: [['ANT', 430], ['D7', 500], ['D6', 525]], t: [['5V', 540], ['3V3', 640]], b: [['GND', 590]],
+    x: 640, y: 525, w: 300, h: 810, art: 8.3,
+    l: [['D0', 590], ['D1', 618], ['D3', 646], ['D4', 885], ['D5', 913], ['D10', 1175], ['D9', 1203], ['D8', 1231]],
+    r: [['ANT', 590], ['D7', 700], ['D6', 728]], t: [['5V', 720], ['3V3', 860]], b: [['GND', 790]], ncr: [['D2', 830]],
   },
-  ant: { x: 760, y: 408, w: 100, h: 44, title: 'ĂNG-TEN', l: [['1', 430, '']] },
-  tof: { x: 490, y: 970, w: 200, h: 120, ty: 1018, title: 'VL53L0X', sub: 'đo khoảng cách', r: [['SDA', 1020], ['SCL', 1045]], t: [['VIN', 640]], b: [['GND', 540]], nc: 'GPIO1, XSHUT để hở' },
+  ant: { x: 1010, y: 545, w: 150, h: 90, art: 3.6, l: [['1', 590, '']] },
+  tof: { x: 640, y: 1415, w: 300, h: 200, art: 5.6, r: [['SDA', 1490], ['SCL', 1518]], t: [['VIN', 860]], b: [['GND', 790]], ncr: [['GPIO1', 1546], ['XSHUT', 1574]] },
   s3zero: {
-    x: 920, y: 400, w: 180, h: 690, title: 'ESP32-S3-ZERO', sub: 'lái xe, tay cầm Xbox', nc: 'GP3, TX, RX để hở',
-    l: [['GP12', 500], ['GP13', 525], ['GP6', 1020], ['GP11', 1045]],
-    r: [['GP1', 440], ['GP2', 465], ['GP4', 490], ['GP5', 515], ['GP7', 800], ['GP8', 825], ['GP9', 850], ['GP10', 875]],
-    t: [['5V', 960], ['3V3', 1060]], b: [['GND', 1010]],
+    x: 1230, y: 525, w: 280, h: 1090, art: 9.2,
+    l: [['GP12', 700], ['GP13', 728], ['GP6', 1490], ['GP11', 1518]],
+    r: [['GP1', 615], ['GP2', 643], ['GP4', 671], ['GP5', 699], ['GP7', 1145], ['GP8', 1173], ['GP9', 1201], ['GP10', 1229]],
+    t: [['5V', 1300], ['3V3', 1440]], b: [['GND', 1370]], ncl: [['GP3', 980], ['TX', 1008], ['RX', 1036]],
   },
-  drvR: { x: 1230, y: 400, w: 170, h: 170, title: 'DRV8833', sub: 'bên phải xe', l: [['IN1', 440], ['IN2', 465], ['IN3', 490], ['IN4', 515]], r: [['OUT1', 430], ['OUT2', 460], ['OUT3', 510], ['OUT4', 540]], t: [['VCC', 1265], ['EEP', 1365]], b: [['GND', 1315]], nc: 'ULT để hở' },
-  drvL: { x: 1230, y: 760, w: 170, h: 170, title: 'DRV8833', sub: 'bên trái xe', l: [['IN1', 800], ['IN2', 825], ['IN3', 850], ['IN4', 875]], r: [['OUT1', 790], ['OUT2', 820], ['OUT3', 870], ['OUT4', 900]], t: [['VCC', 1265], ['EEP', 1365]], b: [['GND', 1315]], nc: 'ULT để hở' },
-  mFR: { x: 1510, y: 414, w: 140, h: 62, title: 'TRƯỚC PHẢI', motor: true, l: [['M1', 430], ['M2', 460]] },
-  mRR: { x: 1510, y: 494, w: 140, h: 62, title: 'SAU PHẢI', motor: true, l: [['M1', 510], ['M2', 540]] },
-  mFL: { x: 1510, y: 774, w: 140, h: 62, title: 'TRƯỚC TRÁI', motor: true, l: [['M1', 790], ['M2', 820]] },
-  mRL: { x: 1510, y: 854, w: 140, h: 62, title: 'SAU TRÁI', motor: true, l: [['M1', 870], ['M2', 900]] },
+  drvR: { x: 1660, y: 525, w: 250, h: 245, art: 5.6, l: [['IN1', 615], ['IN2', 643], ['IN3', 671], ['IN4', 699]], r: [['OUT1', 555], ['OUT2', 590], ['OUT3', 675], ['OUT4', 710]], t: [['VCC', 1725], ['EEP', 1845]], b: [['GND', 1785]], ncl: [['ULT', 727]] },
+  drvL: { x: 1660, y: 1055, w: 250, h: 245, art: 5.6, l: [['IN1', 1145], ['IN2', 1173], ['IN3', 1201], ['IN4', 1229]], r: [['OUT1', 1085], ['OUT2', 1120], ['OUT3', 1205], ['OUT4', 1240]], t: [['VCC', 1725], ['EEP', 1845]], b: [['GND', 1785]], ncl: [['ULT', 1257]] },
+  mFR: { x: 2040, y: 520, w: 210, h: 106, art: 3.9, l: [['M1', 555], ['M2', 590]] },
+  mRR: { x: 2040, y: 640, w: 210, h: 106, art: 3.9, l: [['M1', 675], ['M2', 710]] },
+  mFL: { x: 2040, y: 1050, w: 210, h: 106, art: 3.9, l: [['M1', 1085], ['M2', 1120]] },
+  mRL: { x: 2040, y: 1170, w: 210, h: 106, art: 3.9, l: [['M1', 1205], ['M2', 1240]] },
 };
 // Nets shown as flags instead of lines
 export const FLAGS = { GND: 'GND', '5V': '5 V', '3V3_AI': '3.3 V (XIAO)', '3V3_DRV': '3.3 V (Zero)', VBAT: 'VBAT 7.4 V' };
@@ -71,10 +73,10 @@ export function schematicGeometry() {
     const a = pins[w.from];
     const b = pins[w.to];
     if (w.net === 'VPACK' && w.from === 'jack.+') {
-      lines.push({ wire: w, pts: [[a.x, a.y], [570, a.y], [570, b.y]], dot: [570, b.y] });
+      lines.push({ wire: w, pts: [[a.x, a.y], [765, a.y], [765, b.y]], dot: [765, b.y] });
     } else if (w.from === 'sw.2') {
-      lines.push({ wire: w, pts: [[a.x, a.y], [b.x, b.y]], dot: [855, a.y] });
-      flags.push({ net: 'VBAT', ref: null, pts: [[855, a.y], [855, a.y - 22]], up: true });
+      lines.push({ wire: w, pts: [[a.x, a.y], [b.x, b.y]], dot: [1135, a.y] });
+      flags.push({ net: 'VBAT', ref: null, pts: [[1135, a.y], [1135, a.y - 22]], up: true });
     } else if (FLAGS[w.net]) {
       for (const ref of [w.from, w.to]) if (ref !== 'buck.IN+') addFlag(ref, w.net);
     } else {
@@ -96,7 +98,7 @@ const text = (x, y, s, cls = '', anchor = 'middle', extra = '') => `<text x="${x
 const poly = (pts) => pts.map((p) => p.join(',')).join(' ');
 
 const NOTES = [
-  'Các cờ cùng tên là cùng một mạch (GND nối chung toàn xe).',
+  'Các cờ cùng tên là cùng một mạch (GND nối chung toàn xe). Dấu × là chân để hở.',
   'Chỉnh MP1584EN ra 5.3 V trước khi nối tải; diode SS34 giảm còn khoảng 5 V.',
   'Tắt công tắc trước khi cắm USB để nạp chương trình.',
   'Chỉ sạc bằng bộ sạc 8.4 V CC/CV cho pin 2S, sạc khi tắt công tắc.',
@@ -109,40 +111,46 @@ export function buildSchematicSVG() {
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.w} ${SHEET.h}" role="img" aria-label="Sơ đồ nguyên lý nối dây robot Ø48">`);
   o.push(`<style>
 text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
-.h1{font-size:25px;font-weight:700}.h2{font-size:14px;fill:#475569}
-.t{font-size:15px;font-weight:700}.s{font-size:12px;fill:#475569}.p{font-size:12px;font-weight:600}.nc{font-size:11px;fill:#64748b}
-.f{font-size:12px;font-weight:700}.n{font-size:13px}
+.h1{font-size:33px;font-weight:700}.h2{font-size:18px;fill:#475569}
+.t{font-size:18px;font-weight:700}.s{font-size:14px;fill:#475569}.p{font-size:14px;font-weight:600}.nc{fill:#94a3b8}
+.f{font-size:15px;font-weight:700}.n{font-size:16px}.art text{pointer-events:none}
+.pick rect.body{stroke:#ea580c;stroke-width:4}
 .net polyline,.net path{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .net .hit{stroke:transparent;stroke-width:16}
 .net,[data-part]{cursor:pointer}.net{transition:opacity .12s}
 .sel .net:not(.on){opacity:.14}.sel .net.on polyline:not(.hit),.sel .net.on path{stroke-width:4}
 </style>`);
   o.push(`<rect width="${SHEET.w}" height="${SHEET.h}" fill="#fff"/>`);
-  o.push(text(40, 48, 'SƠ ĐỒ NGUYÊN LÝ NỐI DÂY', 'h1', 'start'));
-  o.push(text(40, 74, `Robot Mecanum Ø48 · motor N20 · ${WIRES.length} sợi dây`, 'h2', 'start'));
-  for (const [y, s] of [[108, 'NGUỒN'], [352, 'MẠCH ĐIỀU KHIỂN']]) {
-    o.push(`<path d="M40 ${y}H1640" stroke="#cbd5e1"/>`, `<rect x="40" y="${y - 11}" width="${s.length * 9.5 + 8}" height="22" fill="#fff"/>`, text(40, y + 5, s, 'f', 'start'));
+  o.push(text(40, 58, 'SƠ ĐỒ NGUYÊN LÝ NỐI DÂY', 'h1', 'start'));
+  o.push(text(40, 92, `Robot Mecanum Ø48 · motor N20 · ${WIRES.length} sợi dây`, 'h2', 'start'));
+  for (const [y, s] of [[132, 'NGUỒN'], [470, 'MẠCH ĐIỀU KHIỂN']]) {
+    o.push(`<path d="M40 ${y}H2250" stroke="#cbd5e1"/>`, `<rect x="40" y="${y - 11}" width="${s.length * 11 + 10}" height="22" fill="#fff"/>`, text(40, y + 5, s, 'f', 'start'));
   }
   NOTES.forEach((s, i) => {
     // Two lines at most, broken at a word
     const words = s.split(' ');
     let a = '';
-    while (words.length && (a + words[0]).length < 52) a += `${words.shift()} `;
-    o.push(text(1290, 137 + i * 40, `${i + 1}.`, 'n', 'start'), text(1310, 137 + i * 40, a.trim(), 'n', 'start'));
-    if (words.length) o.push(text(1310, 153 + i * 40, words.join(' '), 'n', 'start'));
+    while (words.length && (a + words[0]).length < 56) a += `${words.shift()} `;
+    const y = 178 + i * 46;
+    o.push(text(1690, y, `${i + 1}.`, 'n', 'start'), text(1714, y, a.trim(), 'n', 'start'));
+    if (words.length) o.push(text(1714, y + 19, words.join(' '), 'n', 'start'));
   });
 
   for (const [id, b] of Object.entries(BLOCKS)) {
     const cx = b.x + b.w / 2;
-    o.push(`<g data-part="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>`);
-    if (b.motor) {
-      o.push(`<circle cx="${b.x + 50}" cy="${b.y + 31}" r="15" fill="#fff" stroke="#1e293b" stroke-width="1.6"/>`, text(b.x + 50, b.y + 36, 'M', 't'));
-      b.title.split(' ').forEach((s, i) => o.push(text(b.x + 103, b.y + 28 + i * 16, s, 'p')));
-    } else {
-      const cy = b.ty ?? b.y + b.h / 2;
-      o.push(text(cx, cy + (b.sub ? -1 : 5), b.title, 't'));
-      if (b.sub) o.push(text(cx, cy + 16, b.sub, 's'));
-      if (b.nc) o.push(text(cx, cy + 33, b.nc, 'nc'));
+    const [title, sub, data] = PART_DATA[id];
+    o.push(`<g data-part="${id}"><rect class="body" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#f8fafc" stroke="#1e293b" stroke-width="1.8"/>`);
+    let y = b.y + (b.t ? 42 : 24);
+    o.push(text(cx, y, title, 't'));
+    if (sub) o.push(text(cx, (y += 18), sub, 's'));
+    const h = ART[id].h * b.art;
+    o.push(drawPart(id, cx, y + 10 + h / 2, b.art));
+    y += 10 + h + 4;
+    for (const line of data) o.push(text(cx, (y += 16), line, 's'));
+    for (const [pins2, x, dir] of [[b.ncl, b.x, -1], [b.ncr, b.x + b.w, 1]]) {
+      for (const [pin, py] of pins2 ?? []) {
+        o.push(`<path d="M${x} ${py}h${dir * 12}m-4 -4l8 8m0 -8l-8 8" stroke="#94a3b8" stroke-width="1.6" fill="none"/>`, text(x - dir * 8, py + 5, pin + (id === 'xiao' ? ` · IO${XIAO_GPIO[pin]}` : ''), 'p nc', dir < 0 ? 'start' : 'end'));
+      }
     }
     o.push('</g>');
   }
@@ -177,7 +185,7 @@ text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
   for (const [ref, p] of Object.entries(pins)) {
     const [part, pin] = ref.split('.');
     const gpio = part === 'xiao' && XIAO_GPIO[pin] !== undefined ? ` · IO${XIAO_GPIO[pin]}` : '';
-    const pos = { l: [p.x + 7, p.y + 4, 'start'], r: [p.x - 7, p.y + 4, 'end'], t: [p.x, p.y + 15, 'middle'], b: [p.x, p.y - 6, 'middle'] }[p.side];
+    const pos = { l: [p.x + 8, p.y + 5, 'start'], r: [p.x - 8, p.y + 5, 'end'], t: [p.x, p.y + 17, 'middle'], b: [p.x, p.y - 7, 'middle'] }[p.side];
     o.push(`<circle cx="${p.x}" cy="${p.y}" r="2.6" fill="#1e293b"/>`, text(pos[0], pos[1], p.label + gpio, 'p', pos[2]));
   }
   o.push('</svg>');

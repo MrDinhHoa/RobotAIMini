@@ -439,6 +439,23 @@ def t4_09(session: E2ESession, cfg: RunConfig) -> None:
         wait_frames(p, 2)
         assert get_debug_state(p)["visibleWires"] == 50
         p.click('[data-group="motor"]')
+        close = capture_canvas_image(p)
+        p.locator("#sl-split").fill("100")
+        p.wait_for_timeout(500)
+        assert get_debug_state(p)["split"] == 1 and p.inner_text("#val-split") == "100%"
+        assert pixel_diff_ratio(close, capture_canvas_image(p)) > 0.02, "Layers did not move apart"
+        parts = get_debug_state(p)["visibleParts"]
+        p.click('[data-layer="top"]')
+        wait_frames(p, 2)
+        dbg = get_debug_state(p)
+        assert dbg["visibleParts"] == parts - 4 and dbg["visibleWires"] < 58, dbg
+        p.click('[data-layer="top"]')
+        width = p.locator("#gl-canvas").bounding_box()["width"]
+        p.click("#btn-wide")
+        p.wait_for_timeout(600)
+        assert p.locator("#gl-canvas").bounding_box()["width"] > width + 200
+        p.click("#btn-wide")
+        p.wait_for_timeout(600)
         everything = capture_canvas_image(p)
         p.click('.wire-row[data-wire="28"]')
         wait_frames(p, 3)
@@ -449,8 +466,9 @@ def t4_09(session: E2ESession, cfg: RunConfig) -> None:
         p.click('button[data-view="schematic"]')
         wait_frames(p, 2)
         assert p.locator("#schematic svg .net.on").count() == 1  # the same wire stays chosen
-        p.locator('#schematic [data-part="tof"] rect').click(position={"x": 12, "y": 12})
+        p.locator('#schematic [data-part="tof"] rect.body').click(position={"x": 12, "y": 12})
         assert get_debug_state(p)["part"] == "tof" and p.locator(".wire-row:visible").count() == 4
+        assert p.locator("#part-card svg").is_visible() and p.locator("#part-card tr.nc").count() == 2
         box = p.locator("#schematic svg").get_attribute("viewBox")
         p.click("#sheet-in")
         assert p.locator("#schematic svg").get_attribute("viewBox") != box
