@@ -69,3 +69,18 @@
  .phone .topbar{flex-direction:column}
  .phone #open-design{margin:0 auto}
 }
+#designer .ed-stage{grid-template-rows:auto auto minmax(0,1fr) auto}
+#designer .ed-map{grid-row:3}
+#designer footer{grid-row:4}
+#designer .ed-3d{display:flex;gap:5px;padding:0 8px 5px;overflow:auto;align-items:center;white-space:nowrap}
+#designer .ed-3d>*{flex:none;width:auto}
+#designer .ed-3d select{font-size:14px}
+#designer #ed-wire-warning{color:#ab3f14}
+#designer #ed-wire-warning:empty{display:none}
+#designer #ed-count{font-size:12px;min-height:30px;padding:4px 8px}
+@media(max-width:520px){
+ #designer .ed-3d{padding:0 4px 4px;gap:3px}
+ #designer .ed-3d :is(select,button){padding:4px;font-size:12px;min-height:34px}
+}
+#designer .ed-pads{display:flex;flex-wrap:wrap;gap:4px}
+#designer .ed-pads button{color:#075e79;background:#e7f7fd}

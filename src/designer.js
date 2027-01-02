@@ -2,6 +2,7 @@ import './designer.css';
 import { designKit, validate, inspect, envelope, outline, sizeOf, points, length, shapes, tiers, colors, diff } from './designModel.js';
 import { ART, drawPart } from './partArt.js';
 import { illustration } from './proSchematic.js';
+import { exportShell, fitFrame, routingIssues, thickness, shellGeometry } from './designShell.js';
 import { preview } from './designPreview.js';
 
 const round=n=>Math.round(n*100)/100;
@@ -21,8 +22,9 @@ export function setupDesigner(pro,onOpen){
   dialog.setAttribute('aria-label','Thiết kế robot');
   document.body.append(dialog);
   const find=s=>dialog.querySelector(s);
+  let mode='plane',cover='glass',pinSide='',pinBoard='',prefer3d=true;
   let kit,state,view3d,selected,from,to,wireIndex,via,drag;
-  let tab=0,layer=1,zoom=1,pan=[0,0],snap=1,allWires=false,history=[],future=[];
+  let tab=0,layer=-1,zoom=1,pan=[0,0],snap=1,allWires=false,history=[],future=[];
   const key='robot-design-v1-'+(pro?'pro':'mini');
   const snapshot=()=>JSON.stringify(state);
   const wire=()=>state.wires[wireIndex];
@@ -75,17 +77,24 @@ export function setupDesigner(pro,onOpen){
       <label>Hình dạng mặt đáy${select('shape',Object.entries(shapes),f.shape)}</label>
       <div class="ed-row">${num('w','Rộng',f.w,20,400)}${num('l','Dài',f.l,20,400)}${num('h','Cao',f.h,20,400)}</div>
       ${['oval','rect'].includes(f.shape)?'':num('r',f.shape==='taper'?'Thu mỗi bên đầu xe':'Kích thước góc',f.r,0,Math.min(f.w,f.l)/2)}
+      ${num('wall','Thành, đáy và nắp (mm)',thickness(f),.8,3)}
       <div id="ed-envelope"></div>
+      ${btn('autoFrame','Ôm bố cục · chữ nhật + 1 mm')}
+      <div id="ed-ports"></div>
+      <div class="ed-row">${btn('tray','Tải thân STL','class="primary"')}${btn('lid','Tải nắp STL')}</div>
+      <small>Vỏ thử, chưa có trụ gá hoặc chốt giữ nắp. Kiểm tra lỗ, khe hở và cảnh báo trước khi in.</small>
       <small>Đơn vị mm. Chiều cao tính từ mặt đất đến nóc. Giữ nguyên vị trí linh kiện khi đổi khung. Bánh được phép nằm ngoài.</small>
       ${btn('frameReset','Khung gốc')}`;
     const w=wire();
     return `
+      <small id="ed-wire-warning"></small>
       ${w?select('wire',state.wires.map((v,i)=>[i,(i+1)+'. '+pinName(v.from)+' ↔ '+pinName(v.to)]),wireIndex):'<b>Chưa có dây</b>'}
       ${w?`<div class="ed-row"><b id="ed-length">≈ ${round(length(points(kit,state,w)))} mm</b><input aria-label="Màu dây" type="color" data-key="color" value="${w.color}">${btn('delete','Xóa dây')}</div>
       <div class="ed-row">${btn('bend','+ Điểm uốn')}${btn('straight','Nối thẳng')}</div>
       ${w.via.length?`<div class="ed-row">${select('via',[[-1,'Chọn điểm'],...w.via.map((_,i)=>[i,'Điểm '+(i+1)])],via)}${btn('remove','Bỏ điểm',via<0?'disabled':'')}</div>`:''}
       ${current()?xyz(current()):''}`:''}
       <b>Hai đầu dây</b>
+      ${view3d?'<small>Chọn đầu dây bên dưới, chạm bo rồi chạm chấm xanh. Sau đó bấm Tạo dây hoặc Đổi hai đầu.</small>':''}
       ${pinPicker('from',from)}${pinPicker('to',to)}
       <div class="ed-row">${btn('add','+ Tạo dây','class="primary"')}${w?btn('replace','Đổi hai đầu'):''}</div>
       <small>${pro?'Pro dùng vị trí chân và nút nguồn minh họa. ':''}Chiều dài theo đường gấp khúc, chưa cộng dây dư. Chưa kiểm tra tương thích điện.</small>
@@ -93,8 +102,24 @@ export function setupDesigner(pro,onOpen){
   }
   function refresh(){
     const scroller=find('aside'),offset=scroller.scrollTop;
+    find('.ed-3d').hidden=!view3d;
+    if(tab!==0&&mode==='turn')mode='plane';
+    find('[data-key=mode] option[value=turn]').disabled=tab!==0;
+    find('[data-key=mode]').value=mode;
+    find('[data-key=cover]').value=cover;
+    find('[data-key=mode]').hidden=tab===2;
+    for(const side of ['from','to']){
+      const button=find('[data-do=pin'+side+']');
+      button.hidden=tab!==1;
+      button.setAttribute('aria-pressed',pinSide===side);
+    }
     find('nav').innerHTML=tabs.map((t,i)=>btn('tab'+i,t,'aria-pressed="'+(tab===i)+'"')).join('');
     find('section').innerHTML=tools();
+    if(pinSide&&tab===1){
+      const refs=Object.keys(kit.pads).filter(r=>owner(r)===pinBoard);
+      const picks=refs.map(ref=>btn('pad',ref.split('.')[1],'data-ref="'+ref+'"')).join('');
+      find('section').insertAdjacentHTML('afterbegin','<b>'+name(pinBoard)+'</b><div class="ed-pads">'+picks+'</div>');
+    }
     find('[data-key=layer]').value=layer;
     find('[data-do=all]').setAttribute('aria-pressed',allWires);
     for(const key of ['in','out'])find('[data-do='+key+']').disabled=!!view3d;
@@ -142,9 +167,12 @@ export function setupDesigner(pro,onOpen){
       const [w,h,l]=envelope(kit,state);
       find('#ed-envelope').innerHTML=`<b>Khối bao linh kiện · ${w} × ${l} × ${h} mm</b><small>Khung chữ nhật cùng tâm, chưa tính bánh, khe hở và thành vỏ.</small>`;
     }
+    const checks=routingIssues(kit,state);
+    const wireBad=new Set(checks.filter(o=>o.wire!=null).map(o=>o.wire));
     const bad=new Set(issues.flatMap(o=>o.ids));
+    const pin=tab===1&&pinSide&&view3d?{id:pinBoard,ref:pinSide==='from'?from:to}:null;
     const active=tab===1?wireIndex:-1;
-    const ids=Object.keys(kit.parts).filter(id=>layer===-1||state.poses[id].tier===layer||
+    const ids=Object.keys(kit.parts).filter(id=>layer===-1||state.poses[id].tier===layer||id===pin?.id||
       (tab===1&&wire()&&[owner(wire().from),owner(wire().to)].includes(id)));
     if(tab===0&&ids.includes(selected))ids.push(...ids.splice(ids.indexOf(selected),1));
     const links=state.wires.flatMap((w,i)=>i!==active&&allWires&&(ids.includes(owner(w.from))||ids.includes(owner(w.to)))?[i]:[]);
@@ -157,7 +185,8 @@ export function setupDesigner(pro,onOpen){
     }
     if(find('#ed-length')&&wire())find('#ed-length').textContent='≈ '+round(length(points(kit,state,wire())))+' mm';
     const svg=find('svg');
-    if(view3d) view3d.draw(state,ids,links,bad,tab===0?selected:null,active);
+    let shell;
+    if(view3d) shell=view3d.draw({state,ids,links,bad,selected:pin?.id??(tab===0?selected:null),index:active,via,mode,cover,wireBad,tab,pin});
     else {
       const width=(f.w+80)/zoom,height=(f.l+34)/zoom;
       svg.setAttribute('viewBox',[pan[0]-width/2,pan[1]-height/2,width,height].join(' '));
@@ -168,12 +197,79 @@ export function setupDesigner(pro,onOpen){
         <text text-anchor="middle" y="${-f.l/2-5}" font-weight="bold" font-size="3.6" fill="#466078">▲ TRƯỚC · ${f.w} × ${f.l} mm</text>
         ${ids.map(id=>partSVG(id,bad)).join('')}${links.map(lineSVG).join('')}`;
     }
-    find('footer').textContent=(view3d?'Kéo xoay 3D · Cuộn hoặc chụm để thu phóng':tab===1?'Chạm đoạn dây để thêm điểm, kéo chấm cam để uốn':tab===0?'Kéo linh kiện để di chuyển · Kéo nền để xem vùng khác':'Đường viền là giới hạn khung · Lưới 5 mm')+' · '+state.wires.length+' dây';
-    find('#ed-count').hidden=!issues.length;
-    find('#ed-count').textContent=issues.length+' cảnh báo ›';
-    find('#ed-check').innerHTML=`<details ${find('#ed-check details')?.open?'open':''}><summary class="${issues.length?'':'ed-good'}">${issues.length?issues.length+' cảnh báo bố trí':'Không chồng lấn theo khối bao'}</summary>
-      ${issues.map(({ids,msg})=>btn('issue',msg+' · '+ids.map(name).join(' / '),'class="ed-alert" data-id="'+ids[0]+'"')).join('')}
-      <small>Kiểm tra mọi tầng bằng hộp bao và biên ngoài khung. Chưa xét bề dày vỏ, gá, khe cắm, dây hoặc độ nghiêng.</small></details>`;
+    if(tab===2){
+      const g=shell||shellGeometry(kit,state);
+      find('#ed-ports').textContent='Lỗ tự tạo trên mặt phẳng · '+g.opened.length+(g.missing.length?' · Thiếu lỗ cho '+g.missing.map(name).join(', '):'');
+      if(!shell){g.tray.dispose();g.lid.dispose();}
+    }
+    const hint=tab===2?'Đổi kích thước, chọn kiểu vỏ và tải STL':
+      tab===1?'Chạm dây thêm điểm · Kéo chấm cam để uốn':'Kéo linh kiện để di chuyển';
+    const help=pin?'Chọn '+(pinSide==='from'?'đầu A':'đầu B')+' · '+name(pin.id)+' · Chạm chấm xanh':
+      view3d&&mode==='height'&&tab!==2?'Kéo dọc để chỉnh Y · Kéo nền để xoay':
+      view3d&&mode==='turn'?'Kéo trái hoặc phải trên linh kiện để xoay từng 90°':
+      view3d&&mode==='orbit'?'Kéo xoay góc nhìn · Chụm để thu phóng':
+      hint+(view3d?' · Kéo nền để xoay':' · Lưới 5 mm');
+    find('footer').textContent=help;
+    const warnings=[...issues,...checks];
+    const wireWarning=checks.find(o=>o.wire===active);
+    const notice=find('#ed-wire-warning');
+    if(notice)notice.textContent=wireWarning?describe(wireWarning):'';
+    function describe(o){
+      return o.msg+(o.ids.length?' · '+o.ids.map(name).join(' / '):'');
+    }
+    find('#ed-count').hidden=!warnings.length;
+    find('#ed-count').textContent=warnings.length+' cảnh báo ›';
+    const expanded=find('#ed-check details')?.open;
+    const check=find('#ed-check');
+    const html=`<summary>${issues.length} lỗi bố trí · ${checks.length} cảnh báo vỏ và dây</summary>
+      <small>Ước tính theo hộp bao và tâm dây, kể cả vùng rỗng trên bo và vị trí lỗ vỏ. Chưa xét độ nghiêng, bán kính uốn hay chân thực của Pro.</small>
+      ${warnings.map(o=>btn('issue',describe(o),'class="ed-alert" '+(o.wire!=null?'data-index="'+o.wire+'"':'data-id="'+o.ids[0]+'"'))).join('')}`;
+    if(check.dataset.last!==html){
+      check.dataset.last=html;
+      check.innerHTML='<details '+(expanded?'open':'')+'>'+html+'</details>';
+    }
+  }
+  // One history entry per gesture. The preview owns the camera and ray tests.
+  function edit3d(hit){
+    const before=snapshot();
+    if(pinSide&&tab===1){
+      if(hit.ref){
+        if(pinSide==='from')from=hit.ref;else to=hit.ref;
+        message('Đã chọn '+pinName(hit.ref));
+        pinSide='';
+      }else if(hit.part){
+        if(!Object.keys(kit.pads).some(ref=>owner(ref)===hit.part))return message('Linh kiện này không có chân dây.');
+        pinBoard=hit.part;find('aside').scrollTop=0;
+      }
+      refresh();return;
+    }
+    if(hit.part)focusPart(hit.part);
+    else if(hit.via!=null)via=hit.via;
+    else if(hit.index!==wireIndex){chooseWire(hit.index);refresh();return;}
+    else {
+      if(wire().via.length>=100)return message('Đã đủ 100 điểm uốn.');
+      via=hit.step;
+      wire().via.splice(via,0,hit.point.map(round));
+    }
+    const target=current(),p=target.slice(),startTurn=state.poses[selected].turn;
+    find('aside').scrollTop=0;
+    refresh();
+    return {p,move(delta,dx){
+      if(mode==='turn'&&tab===0){
+        const turn=((startTurn+Math.round(dx/44))%4+4)%4;
+        if(state.poses[selected].turn!==turn){state.poses[selected].turn=turn;refresh();}
+        return;
+      }
+      for(const k of mode==='height'?[1]:[0,2]){
+        const v=clamp(p[k]+delta[k],-500,500);
+        target[k]=round(snap?Math.round(v/snap)*snap:v);
+        find('[data-key=pos'+k+']').value=target[k];
+      }
+      draw();
+    },finish(cancel){
+      if(cancel){state=JSON.parse(before);via=-1;}
+      commit(before);
+    }};
   }
   function addBend(i){
     const w=wire(),pts=points(kit,state,w);
@@ -183,10 +279,11 @@ export function setupDesigner(pro,onOpen){
   }
   function toggle3d(){
     const svg=find('svg');
+    pinSide='';
     if(view3d){view3d.dispose();view3d=null;svg.style.display='';}
     else {
-      try{view3d=preview(find('.ed-map'),kit);svg.style.display='none';}
-      catch{message('Trình duyệt không mở được 3D.');}
+      try{view3d=preview(find('.ed-map'),kit,edit3d);svg.style.display='none';}
+      catch(err){console.error(err);message('Không mở được 3D, đang dùng bản 2D.');}
     }
   }
   function resetView(){pan=[0,0];zoom=1;}
@@ -194,6 +291,8 @@ export function setupDesigner(pro,onOpen){
     const before=snapshot();
     const p=state.poses[selected];
     message('');
+    if(key==='pad'){edit3d({ref:el.dataset.ref});return;}
+    if(!key.startsWith('pin')&&!['in','out','fit','all'].includes(key))pinSide='';
     if(key.startsWith('tab')){
       tab=Number(key.at(-1));
       if(tab===0&&layer>=0&&p.tier!==layer){
@@ -206,8 +305,20 @@ export function setupDesigner(pro,onOpen){
     switch(key){
       case 'close':dialog.close();return;
       case 'all':allWires=!allWires;break;
-      case 'three':toggle3d();break;
-      case 'fit':resetView();if(view3d){toggle3d();toggle3d();}break;
+      case 'three':toggle3d();prefer3d=!!view3d;break;
+      case 'pinfrom':case 'pinto':{
+        const side=key.slice(3);
+        pinSide=pinSide===side?'':side;
+        pinBoard=owner(side==='from'?from:to);mode='plane';find('aside').scrollTop=0;break;
+      }
+      case 'tray':case 'lid':{
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([exportShell(kit,state,key)],{type:'model/stl'}));
+        a.download=state.model+'-'+(key==='tray'?'than':'nap')+'.stl';
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2500);return;
+      }
+      case 'autoFrame':state.frame=fitFrame(kit,state);resetView();break;
+      case 'fit':resetView();view3d?.fit();break;
       case 'in':case 'out':zoom=clamp(zoom*(key==='in'?1.25:.8),.2,10);break;
       case 'rotate':p.turn=(p.turn+1)%4;break;
       case 'warnings':{
@@ -216,7 +327,10 @@ export function setupDesigner(pro,onOpen){
         find('aside').scrollTop+=details.getBoundingClientRect().top-find('nav').getBoundingClientRect().bottom-8;
         return;
       }
-      case 'issue':focusPart(el.dataset.id);resetView();find('aside').scrollTop=0;break;
+      case 'issue':
+        if(el.dataset.index!=null){tab=1;chooseWire(Number(el.dataset.index));}
+        else focusPart(el.dataset.id);
+        resetView();find('aside').scrollTop=0;break;
       case 'restore':state.poses[selected]=structuredClone(kit.initial.poses[selected]);focusPart(selected);break;
       case 'frameReset':state.frame={...kit.initial.frame};resetView();break;
       case 'related':{
@@ -267,6 +381,7 @@ export function setupDesigner(pro,onOpen){
       case 'import':find('input[type=file]').click();return;
     }
     commit(before);
+    if(['autoFrame','frameReset','reset'].includes(key))view3d?.fit();
   }
   function change(el){
     const k=el.dataset.key;
@@ -279,7 +394,11 @@ export function setupDesigner(pro,onOpen){
     }
     if(k.startsWith('pos')&&current())current()[Number(k.at(-1))]=n;
     if(['w','h','l','r'].includes(k)){f[k]=n;f.r=Math.min(f.r,f.w/2,f.l/2);}
+    if(k!=='cover'&&k!=='layer')pinSide='';
     switch(k){
+      case 'mode':mode=v;break;
+      case 'cover':cover=v;break;
+      case 'wall':f.wall=n;break;
       case 'shape':f.shape=v;break;
       case 'part':focusPart(v);break;
       case 'layer':layer=n;
@@ -296,7 +415,7 @@ export function setupDesigner(pro,onOpen){
       case 'toPart':to=Object.keys(kit.pads).find(r=>owner(r)===v);break;
     }
     if(el.type==='number'&&before!==snapshot()){
-      record(before);draw();
+      record(before);draw();if(['w','h','l'].includes(k))view3d?.fit();
       find('[data-do=undo]').disabled=false;
       find('[data-do=redo]').disabled=true;
       const r=find('[data-key=r]');
@@ -383,13 +502,18 @@ export function setupDesigner(pro,onOpen){
         ${btn('undo','↶','aria-label="Hoàn tác" title="Hoàn tác"')}${btn('redo','↷','aria-label="Làm lại" title="Làm lại"')}${btn('close','Đóng ×')}</header>
         <div class="ed-stage"><div class="ed-bar">${select('layer',[[-1,'Mọi tầng'],...layerOptions],layer)}
         ${btn('three','3D')}${btn('in','+','aria-label="Phóng to"')}${btn('out','−','aria-label="Thu nhỏ"')}${btn('fit','Vừa')}${btn('all','Hiện dây')}</div>
+        <div class="ed-3d" hidden>
+          ${select('mode',[['plane','Kéo ngang XZ'],['height','Nâng hạ Y'],['turn','Xoay linh kiện'],['orbit','Xoay cảnh']],mode)}
+          ${btn('pinfrom','Chân A')}${btn('pinto','Chân B')}
+          ${select('cover',[['glass','Vỏ trong'],['open','Mở nắp'],['closed','Đóng vỏ'],['hidden','Ẩn vỏ']],cover)}
+        </div>
         <div class="ed-map"><svg xmlns="http://www.w3.org/2000/svg" aria-label="Bản vẽ nhìn từ trên"></svg><button id="ed-count" data-do="warnings" hidden></button></div><footer></footer></div>
         <aside><nav></nav><div id="ed-status" role="status"></div><section></section>
         <div id="ed-check"></div>
         <label>Bước kéo${select('snap',[[0,'Tự do'],[.5,'0,5 mm'],[1,'1 mm'],[5,'5 mm']],snap)}</label>
         <div class="ed-row">${btn('export','Xuất JSON')}${btn('import','Nhập JSON')}</div>
         <input hidden type="file" accept=".json,application/json">
-        <small>Lưu riêng trên trình duyệt này. Bản 3D trong Thiết kế dùng khối bao. Mô phỏng và sơ đồ gốc giữ nguyên.</small>
+        <small>Lưu riêng trên trình duyệt này. Lỗ và vỏ 3D dùng để thử kích thước. Mô phỏng và sơ đồ gốc giữ nguyên.</small>
         ${btn('reset','Khôi phục mẫu gốc')}</aside>`;
       try{
         const saved=localStorage.getItem(key);
@@ -400,7 +524,7 @@ export function setupDesigner(pro,onOpen){
       svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=finish;
       svg.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.2,10);draw();};
     }
-    dialog.showModal();refresh();
+    dialog.showModal();if(prefer3d)toggle3d();refresh();
   };
   return dialog;
 }

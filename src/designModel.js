@@ -104,6 +104,7 @@ export function validate(kit,s) {
   const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(n=>inRange(n,-500,500));
   check(s?.model===kit.initial.model && s.version===1 && s.frame && s.poses && Array.isArray(s.wires));
   const f=s.frame;
+  check(f.wall===undefined || inRange(f.wall,0.8,3));
   check(typeof f.shape==='string'&&Object.hasOwn(shapes,f.shape)&&['w','l','h'].every(k=>inRange(f[k],20,400))&&inRange(f.r,0,200));
   check(Object.keys(s.poses).length===Object.keys(kit.parts).length);
   for(const id of Object.keys(kit.parts)){

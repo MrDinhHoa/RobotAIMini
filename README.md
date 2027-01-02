@@ -12,11 +12,19 @@ Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: tách rời từng
 
 Mở [Mini](https://mrdinhhoa.github.io/RobotAIMini/?xe=48&xem=design) hoặc [Mini Pro](https://mrdinhhoa.github.io/RobotAIMini/?xe=pro&xem=design) bằng nút **Thiết kế**. Mỗi phiên bản có một bản lưu tự động trên trình duyệt. Dùng **Xuất JSON** và **Nhập JSON** để lưu nhiều phương án hoặc chuyển máy.
 
-1. **Linh kiện** — Chọn tầng, kéo trên lưới 5 mm hoặc nhập tọa độ tâm. X ngang, Z hướng về đầu xe, Y tính từ mặt đất. Đổi tầng đặt lại Y theo mặt gá mặc định. Xoay mỗi lần 90°. Dùng hai mũi tên để hoàn tác hoặc làm lại.
-2. **Đi dây** — Chọn dây có sẵn hoặc chọn hai bo và hai chân rồi bấm **Tạo dây**. Chạm vào đoạn dây để thêm điểm uốn, kéo điểm cam và nhập Y để đưa dây lên hoặc xuống. Khi dời bo, đầu dây đi theo bo và các điểm uốn giữ nguyên. **Nối thẳng** bỏ mọi điểm uốn của dây đã chọn. Dùng **Xóa toàn bộ dây** nếu muốn bắt đầu lại phần dây.
-3. **Khung** — Chọn hình và chỉnh kích thước. Mở danh sách cảnh báo để tìm linh kiện vượt biên hoặc chồng lấn. Chọn **Mọi tầng** và **3D** để kiểm tra tổng thể. Dùng **Về 2D** để kéo sửa tiếp.
+### Lắp thử trong 3D
 
-Đây là bản thử bố trí riêng. Mô phỏng lái, sơ đồ gốc và tệp sản xuất giữ nguyên. Hình bao không tính gá lắp, thành vỏ, độ nghiêng, chuyển động bánh và va chạm dây. Chiều dài dây tính theo đoạn thẳng giữa các điểm. Mini Pro dùng vị trí chân ước tính và các nút phân phối nguồn ảo. Cần kiểm tra đấu nối, dòng tải và kích thước trên phần cứng trước khi lắp.
+1. **Linh kiện** — Chọn một tầng để dễ lấy bo bị che. Chạm vào linh kiện rồi kéo theo XZ. Chọn **Nâng hạ Y** để kéo lên xuống hoặc **Xoay linh kiện** để kéo ngang, mỗi nấc xoay 90° quanh trục đứng. Có thể nhập tọa độ tâm theo mm. Đổi tầng sẽ đặt lại Y theo mặt gá mặc định. Kéo nền để xoay góc nhìn hoặc chọn **Xoay cảnh** để tránh di chuyển linh kiện. Hai mũi tên dùng để hoàn tác và làm lại.
+2. **Đi dây** — Chọn **Chân A**, chạm bo rồi chọn chấm xanh hoặc tên chân trong bảng. Làm tương tự với **Chân B**, sau đó chọn **Tạo dây** hoặc **Đổi hai đầu**. Chạm đoạn dây để thêm điểm uốn. Kéo chấm theo XZ hoặc dùng **Nâng hạ Y**. Khi dời bo, đầu dây đi theo bo và các điểm uốn giữ nguyên. **Nối thẳng** bỏ điểm uốn của dây đã chọn.
+3. **Khung** — Chỉnh hình dạng, kích thước và bề dày. **Ôm bố cục** tính khung chữ nhật cùng tâm với khe hở 1 mm quanh linh kiện, không tính bánh. Đáy bắt đầu ở độ cao 12 mm, chiều cao khung đo từ mặt đất đến mặt nắp. Kiểm tra cả các linh kiện nằm dưới đáy. Chọn **Mọi tầng**, xem với vỏ trong, mở nắp, đóng vỏ hoặc ẩn vỏ. Có thể chuyển sang bản vẽ 2D bất kỳ lúc nào.
+
+### Xuất thân và nắp
+
+STL chứa bề mặt 3D của từng chi tiết. Trong **Khung**, tải thân và nắp riêng rồi mở trong phần mềm in 3D với đơn vị mm. Mặt đáy của mỗi tệp nằm ở Z = 0. Dùng JSON để lưu thiết kế có thể sửa tiếp, gồm cả dây và vị trí linh kiện.
+
+Thân và nắp là mẫu thử kích thước, chưa có trụ gá, chốt giữ, lỗ thông âm hoặc tấm đỡ các tầng. Ứng dụng chiếu vị trí trục bánh, LCD, công tắc, giắc sạc, camera và cảm biến khoảng cách lên các mặt phẳng phù hợp. Lỗ chồng nhau, quá sát mép hoặc trên thành cong có thể bị bỏ qua. Xem danh sách lỗ thiếu trước khi in. Cần đo và kiểm tra vị trí các lỗ thực tế.
+
+Cảnh báo dựa trên hộp bao và đường tâm dây. Dây đi qua vùng trống trên bo hoặc qua lỗ đã khoét vẫn có thể bị báo. Chưa mô phỏng độ nghiêng khi kiểm tra, bán kính uốn, gá lắp hoặc chuyển động bánh. Mini Pro dùng vị trí chân ước tính và nút phân phối nguồn ảo. Kiểm tra đấu nối, dòng tải và kích thước trên phần cứng trước khi lắp. Mô phỏng lái và sơ đồ gốc giữ nguyên.
 
 ## Dùng trên điện thoại và máy tính bảng
 
