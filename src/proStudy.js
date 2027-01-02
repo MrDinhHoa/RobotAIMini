@@ -217,7 +217,7 @@ export function createProViews(ctx) {
       filters.forEach((button,i) => button.classList.toggle('active',i===0));
     }
     if (view !== 'schematic' && view !== 'wiring') selectLink(null);
-    if (view === 'schematic') return fitSheet(true);
+    if (view === 'schematic') return fitSheet();
     if (view === 'build') {
       go(step);
     } else layout();

@@ -161,7 +161,7 @@ test('Mini Pro schematic covers all boards and four independent motor channels',
   const ids = [...svg.matchAll(/data-wire="(\d+)"/g)].map(m => Number(m[1]));
   assert.deepEqual(ids.sort((a,b) => a-b), connections.map(c => c.id));
   for (const c of connections) assert.ok(terminals[c.a] && terminals[c.b] && c.pin && c.target);
-  for (const id of proParts.keys()) assert.ok(svg.includes(`data-device="${id}"`), id);
+  for (const id of proParts.keys()) assert.equal(svg.split(`data-device="${id}"`).length, 2, id);
   const motors = proLinks.filter(link => link[2] === 'Motor ±');
   assert.equal(motors.length, 4);
   for (const [driver,motor] of motors) {
