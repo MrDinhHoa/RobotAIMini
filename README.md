@@ -2,6 +2,7 @@
 
 Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: tách rời từng linh kiện, lắp từng bước, xem đi dây bên trong, sơ đồ nguyên lý và lái thử.
 
+- [Kế hoạch phát triển Mini và Mini Pro từ V1.1 đến V2.2](ROADMAP.md)
 - **Mở trên web:** https://mrdinhhoa.github.io/RobotAIMini/
 - **Bản chạy không cần mạng (1 file HTML):** https://mrdinhhoa.github.io/RobotAIMini/robot_mecanum_3d_studio.html
 - **Bắt đầu từ số 0:** [THIET_KE_BAN_NHO_NHAT.md](THIET_KE_BAN_NHO_NHAT.md): robot 100 × 110 × 57 mm, danh sách mua, vị trí lắp, nối dây
