@@ -1,5 +1,5 @@
 import { SHEET } from './schematic.js';
-import { ART, drawPart } from './partArt.js';
+import { ART, batteryBody, drawPart, pcbColors } from './partArt.js';
 
 // Logical terminals. Identical rail names denote a shared net, not a daisy chain.
 export const terminals = {
@@ -200,21 +200,21 @@ const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 function illustration(id,x,y,w,h) {
   const key=art[id];
   if (key) return drawPart(key,x,y,Math.min(w/ART[key].w,h/ART[key].h));
-  const gold='#edbd56', silver='#bcc9d4', chip='#18202c';
+  const gold=pcbColors.gold, silver='#bcc9d4', chip='#18202c';
   const pad=(x,y)=>dot(x,y,5,gold)+dot(x,y,2.7,chip);
   const pcb=(w,h,c)=>rect(-w/2,-h/2,w,h,c,6)+[-1,1].map(s=>repeat(Math.floor(h/15),i=>pad(s*(w/2-8),8+i*15-h/2))).join('');
   const usb=(x,y)=>rect(x-18,y,36,35,silver)+rect(x-15,y,30,6,chip);
   const ic=(x,y)=>[-1,1].map(s=>repeat(6,i=>rect(x+s*23-5,y-18+i*7,10,4,silver,0))).join('')+rect(x-21,y-22,42,44,chip)+dot(x-15,y-16,2,'#8993a2');
   const parts=repeat(6,i=>rect(-34+i*12,32,7,13,silver,1)+rect(-34+i*12,35,7,7,'#ab906c',1));
   let body;
-  if(id==='battery') body=rect(-124,-76,248,152,silver,10)+rect(-124,-65,248,130,'#aab6c4')+rect(-124,-24,248,48,'#f6b43c')+text(0,8,'LiPo 2S · 7,4 V',25,ink,700)+text(0,52,'8,4 V tối đa',18);
+  if(id==='battery') body=batteryBody(248,152);
   else if(id==='fuse') body=rect(-85,-22,170,44,'#daebee')+rect(-85,-25,40,50,silver)+rect(45,-25,40,50,silver)+'<path d="M-45 0h25l10 -10 20 20 10 -10h25" fill="none" stroke="#73542c" stroke-width="4"/>';
-  else if(id==='devkit') body=pcb(154,375,'#182232')+rect(-52,-185,104,45,'#26374c')+rect(-52,-140,104,116,silver)+text(0,-85,'ESP32-S3',17,ink,700)+text(0,-56,'N16R8',13)+ic(0,52)+usb(-32,158)+usb(32,158)+[-1,1].map(s=>rect(42*s-14,109,28,28,silver)+dot(42*s,123,10,chip)).join('')+parts;
+  else if(id==='devkit') body=pcb(154,375,pcbColors.controller)+rect(-52,-185,104,45,'#26374c')+rect(-52,-140,104,116,silver)+text(0,-85,'ESP32-S3',17,ink,700)+text(0,-56,'N16R8',13)+ic(0,52)+usb(-32,158)+usb(32,158)+[-1,1].map(s=>rect(42*s-14,109,28,28,silver)+dot(42*s,123,10,chip)).join('')+parts;
   else if(id==='rp2040') body=pcb(144,180,'#235eb3')+usb(0,-95)+ic(0,6)+parts+text(0,70,'RP2040',15,'white',700);
   else if(id==='camera') body=rect(-85,-48,170,96,chip)+rect(-76,-30,75,60,'#da8d30')+dot(-12,0,44,'#59677d')+dot(-12,0,39,'#101725')+dot(-12,0,24,'#223c62')+dot(-18,-8,8,'#a8d9ff')+rect(47,-12,24,24,silver)+dot(59,0,5,ink);
   else if(id==='touch') body=pcb(115,105,'#be3840')+dot(0,0,41,gold)+dot(0,0,37,'#b72f39')+dot(0,0,30,'#e76661');
   else if(id.startsWith('edge-')) body=pcb(134,74,'#493574')+rect(-44,-24,54,48,chip)+dot(-30,0,9,'#8598c9')+dot(-5,0,9,'#434662')+rect(22,-15,23,30,silver);
-  else if(id.endsWith('-power')) body=pcb(154,140,'#174d9a')+rect(-49,-54,74,70,chip)+dot(-12,-19,30,'#354355')+text(-12,-13,'100',18,'white')+rect(32,-50,21,89,'#158cde')+dot(42,24,8,gold)+parts;
+  else if(id.endsWith('-power')) body=pcb(154,140,pcbColors.power)+rect(-49,-54,74,70,chip)+dot(-12,-19,30,pcbColors.coil)+text(-12,-13,'100',18,'white')+rect(32,-50,21,89,'#158cde')+dot(42,24,8,gold)+parts;
   else if(id==='current') body=pcb(150,128,'#176a57')+ic(-22,-4)+rect(13,-21,38,42,silver)+rect(13,-14,38,28,chip)+text(32,4,'R',12,'white')+parts;
   else body=pcb(id==='mux'?160:140,120,id==='mux'?'#623494':'#19489f')+ic(0,-8)+parts+[-1,1].map(s=>dot(s*44,-39,9,gold)+dot(s*44,-39,6,ink)).join('');
   const scale=Math.min(1,w/(id==='battery'?250:170),h/(id==='devkit'?395:id==='rp2040'?200:155));

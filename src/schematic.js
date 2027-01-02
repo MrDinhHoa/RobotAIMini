@@ -75,9 +75,12 @@ export function blockLayout(id) {
   const b = BLOCKS[id];
   const [, sub, data] = PART_DATA[id];
   const title = b.y + (b.t ? 60 : 34);
-  const top = title + (sub ? 24 : 0) + 16;
+  const controller = id === 'xiao' || id === 's3zero';
+  const top = controller ? b.y + (b.h - ART[id].h * MM) / 2 : title + (sub ? 24 : 0) + 16;
   const end = top + ART[id].h * MM;
-  return { title, sub: title + 24, art: [b.x + b.w / 2 + (b.dx ?? 0), (top + end) / 2], data: data.map((_, i) => end + 58 + i * 23), bottom: end + 58 + (data.length - 1) * 23 + 6 };
+  const firstLine = controller ? b.y + b.h - 56 - (data.length - 1) * 25 : end + 58;
+  const lines = data.map((_, i) => firstLine + i * (controller ? 25 : 23));
+  return { title, sub: title + 24, art: [b.x + b.w / 2 + (b.dx ?? 0), (top + end) / 2], data: lines, bottom: lines.at(-1) + 6 };
 }
 
 /** "part.PIN" -> { x, y, side, label } */
@@ -157,11 +160,11 @@ export function buildSchematicSVG() {
   const o = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 ${SHEET.w} ${SHEET.h}" role="img" aria-label="Sơ đồ nguyên lý nối dây robot Ø48">`);
   o.push(`<style>
-text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
-.h1{font-size:46px;font-weight:700}.h2{font-size:25px;fill:#475569}
+text{font-family:Arial,sans-serif;fill:#162437}
+.h1{font-size:43px;font-weight:700}.h2{font-size:25px;fill:#475569}
 .t{font-size:25px;font-weight:700}.s{font-size:18px;fill:#475569}.p{font-size:19px;font-weight:600}.nc{fill:#94a3b8}
 .f{font-size:21px;font-weight:700}.n{font-size:22px}.art text,.dim{pointer-events:none}
-.pick rect.body{stroke:#ea580c;stroke-width:6}
+.pick rect.body{fill:#fff2cb;stroke:#c3540a;stroke-width:5}
 .net polyline,.net path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .net.gnd polyline:not(.hit){stroke-width:5.5}.sel .net.gnd.on polyline:not(.hit){stroke-width:8}.gap{fill:none;stroke:#fff;stroke-width:16;pointer-events:none}
 .net .hit{stroke:transparent;stroke-width:22}
@@ -169,8 +172,8 @@ text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
 .sel .net:not(.on){opacity:.14}.sel .net.on polyline:not(.hit),.sel .net.on path{stroke-width:5.5}
 </style>`);
   o.push(`<rect width="${SHEET.w}" height="${SHEET.h}" fill="#fff"/>`);
-  o.push(text(60, 92, 'SƠ ĐỒ NGUYÊN LÝ NỐI DÂY', 'h1', 'start'));
-  o.push(text(60, 136, `Robot Mecanum Ø48 · motor N20 · ${WIRES.length} sợi dây · mọi linh kiện vẽ cùng một tỉ lệ thật`, 'h2', 'start'));
+  o.push(text(60, 92, 'MINI   /   SƠ ĐỒ NGUYÊN LÝ NỐI DÂY', 'h1', 'start'), text(3290, 92, 'ROBOT AI     /     A3     /     01', 't', 'end'));
+  o.push(text(60, 136, `Mecanum Ø48    ·    Pin 2S    /    Động cơ N20    /    ${WIRES.length} sợi dây    /    Tỉ lệ 1∶1 khi in A3 ở 100%`, 'h2', 'start'));
   for (const [y, s] of [[192, 'NGUỒN'], [872, 'MẠCH ĐIỀU KHIỂN']]) {
     o.push(`<path d="M60 ${y}H3290" stroke="#cbd5e1" stroke-width="1.5"/>`, `<rect x="60" y="${y - 15}" width="${s.length * 15 + 14}" height="30" fill="#fff"/>`, text(60, y + 7, s, 'f', 'start'));
   }
@@ -188,7 +191,7 @@ text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
     const cx = b.x + b.w / 2;
     const [title, sub, data] = PART_DATA[id];
     const at = blockLayout(id);
-    o.push(`<g data-part="${id}"><rect class="body" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="11" fill="#f8fafc" stroke="#1e293b" stroke-width="2.4"/>`);
+    o.push(`<g data-part="${id}"><rect class="body" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="9" fill="#f8fafc" stroke="#263849" stroke-width="2.6"/>`);
     o.push(text(cx, at.title, title, 't'));
     if (sub) o.push(text(cx, at.sub, sub, 's'));
     o.push(drawPart(id, at.art[0], at.art[1], MM), `<g transform="translate(${at.art[0]} ${at.art[1]})">${dimensions(id, MM, 18)}</g>`);
@@ -240,7 +243,7 @@ text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:#0f172a}
   const [rx, ry] = [60, 2285];
   o.push(`<path d="M${rx} ${ry}h${50 * MM}${Array.from({ length: 51 }, (_, i) => `M${rx + i * MM} ${ry}v${i % 10 ? (i % 5 ? 9 : 14) : 21}`).join('')}" stroke="#1e293b" stroke-width="1.6" fill="none"/>`);
   for (let i = 0; i <= 50; i += 10) o.push(text(rx + i * MM, ry + 41, i, 's'));
-  o.push(text(rx + 50 * MM + 40, ry + 12, 'Thước 50 mm. In khổ A3 ngang, tỉ lệ 100%: mọi linh kiện trên hình to đúng bằng đồ thật.', 'n', 'start'));
+  o.push(text(rx + 50 * MM + 40, ry + 12, 'Thước 50 mm. In A3 ngang ở 100% để kiểm tra kích thước theo thiết kế. Đo lại linh kiện thực tế trước khi lắp.', 'n', 'start'));
   o.push('</svg>');
   return o.join('\n');
 }

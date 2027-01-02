@@ -580,7 +580,7 @@ export function createViews(ctx) {
       split = 0;
       frameWiring(900, [-0.62, 0.72, 0.85]);
     }
-    else if (view === 'schematic') fitSheet(true);
+    else if (view === 'schematic') fitSheet();
     layout();
     paintWires();
     select(sel.net, sel.wire, sel.part, sel.one);
