@@ -1,3 +1,4 @@
+import { setupDesigner } from './designer.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -981,6 +982,7 @@ window.addEventListener('blur', () => {
 
 // Keyboard WASD / Arrows / Q-E / Space
 window.addEventListener('keydown', (e) => {
+  if (designer.open) return;
   const el = document.activeElement;
   const typing = el && ((el.tagName === 'INPUT' && ['text', 'password'].includes(el.type)) || el.tagName === 'TEXTAREA');
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1230,6 +1232,7 @@ let fpsWindowStart = performance.now();
 
 function animate(now) {
   requestAnimationFrame(animate);
+  if (designer.open) return;
   const dt = Math.min(0.2, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
 
@@ -1433,10 +1436,12 @@ function animate(now) {
 }
 
 // ---------- Init ----------
+const designer = setupDesigner(pro, () => state.keys.clear());
 onWheelChanged();
 resizeRenderer();
 setCameraPreset('iso');
 views.set(query.get('xem') ?? 'robot');
+if (query.get('xem') === 'design') document.getElementById('open-design').click();
 stepCamera(Infinity);
 requestAnimationFrame(animate);
 

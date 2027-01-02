@@ -197,7 +197,7 @@ const text = (x,y,str,size=19,color=ink,weight=500,anchor='middle') =>
 const rect = (x,y,w,h,fill,r=4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${r}"/>`;
 const dot = (x,y,r,fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
 const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
-function illustration(id,x,y,w,h) {
+export function illustration(id,x,y,w,h) {
   const key=art[id];
   if (key) return drawPart(key,x,y,Math.min(w/ART[key].w,h/ART[key].h));
   const gold=pcbColors.gold, silver='#bcc9d4', chip='#18202c';

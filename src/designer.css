@@ -1,0 +1,71 @@
+#open-design,#designer .primary{background:#c2410c;color:white;border:1px solid #a9390a;font-weight:700}
+#open-design{padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.phone #open-design{padding:8px 10px;margin-left:auto}
+@media(orientation:portrait){
+ .phone .topbar .status-pills{position:absolute;top:29px;left:10px;max-width:48vw;display:flex}
+ .phone .topbar .pill{padding:0 3px;border:0;font-size:9px}
+ .phone .topbar .title-wrap{margin-bottom:11px}
+}
+@media(max-width:355px){.phone .topbar h1{font-size:12px}.phone .topbar{gap:2px;padding-left:4px}}
+#designer{width:100%;height:100%;max-width:none;max-height:none;border:0;color:#192e40;background:#edf1f3;font:14px/1.42 Arial,sans-serif}
+#designer[open]{display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr) 352px}
+#designer *{box-sizing:border-box}
+#designer header,#designer nav,.ed-row{display:flex;align-items:center;gap:7px}
+#designer header{grid-column:1/-1;padding:10px 14px;background:#192e40;color:white;flex-wrap:wrap}
+#designer header strong{font-size:17px;margin-right:auto}
+#designer :is(button,input,select){font:inherit;border:1px solid #c5cfd6;border-radius:8px;color:inherit;padding:8px;background:white;min-height:38px;min-width:0;max-width:100%}
+#designer button{cursor:pointer;font-weight:600}
+#designer button:hover{box-shadow:inset 0 0 0 2px #d37740}
+#designer button:disabled{opacity:.45;cursor:default}
+#designer header button{background:#2d4558;border-color:#54697a;color:white}
+#designer button[aria-pressed=true],#designer .primary{background:#c2410c;color:white;border-color:#c2410c}
+#designer aside{padding:14px;background:white;overflow:auto;overscroll-behavior:contain;border-left:1px solid #d2dce3}
+#designer aside>*+*,#designer section>*+*{margin-top:12px}
+#designer nav{position:sticky;top:-14px;z-index:2;background:white;padding:10px 0}
+#designer nav button,.ed-row>*{flex:1}
+#designer :is(label,small){display:block;color:#526477;font-size:13px}
+#designer :is(input,select){display:block;width:100%;font-size:15px;color:#192e40}
+#designer input[type=color]{padding:3px}
+#designer .ed-stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;min-width:0}
+#designer .ed-bar{display:flex;align-items:center;gap:5px;padding:8px;overflow:auto;white-space:nowrap}
+#designer .ed-bar>*{flex:none}
+#designer .ed-bar select{width:auto}
+#designer .ed-map{position:relative;min-height:0;overflow:hidden;touch-action:none}
+#designer .ed-map svg,#designer .ed-map canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#designer [data-part],#designer [data-via]{cursor:grab}
+#designer [data-line]{cursor:crosshair}
+#designer footer{padding:8px 12px;background:#e0e8ed;color:#354e65;font-size:13px}
+#designer .ed-alert{color:#a62636;background:#fff1ed;text-align:left;width:100%;margin-top:4px}
+#designer .ed-good{color:#11695b;font-weight:600}
+#designer details{border-top:1px solid #d4dee4;padding-top:10px}
+#designer summary{cursor:pointer;font-weight:bold}
+#designer .ed-save{color:#bbdfd5;font-size:12px}
+#designer #ed-status{color:#b33712}
+@media(max-width:740px) and (orientation:portrait){
+ #designer[open]{grid-template: auto minmax(0,1fr) 39% / 100%}
+ #designer aside{border-top:1px solid #bdcbd4;padding:0 10px 30px}
+ #designer nav{top:0;padding:6px 0}
+ #designer header{padding:6px;gap:4px}
+ #designer header strong{font-size:14px}
+ #designer .ed-save{display:none}
+ #designer .ed-bar{padding:4px}
+ #designer .ed-bar button,#designer header button{padding:6px}
+ #designer footer{font-size:12px;padding:4px 8px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #designer[open]{grid-template-columns:minmax(0,1fr) 42%}
+ #designer header,#designer .ed-bar{padding:3px}
+ #designer .ed-save{display:none}
+ #designer aside{padding:0 8px 24px}
+ #designer nav{top:0}
+}
+#designer #ed-count{position:absolute;right:9px;top:7px;background:#fff1ed;border-color:#dd867b;color:#a62636;font-size:13px}
+#designer [data-part] text{pointer-events:none}
+#designer .ed-map svg{font-family:Arial,sans-serif}
+#designer .ed-bar button:disabled{display:none}
+#designer .ed-map canvas{max-width:100%;max-height:100%}
+#designer [data-part]>text{fill:#fff}
+@media(orientation:landscape) and (max-height:520px){
+ .phone .topbar{flex-direction:column}
+ .phone #open-design{margin:0 auto}
+}

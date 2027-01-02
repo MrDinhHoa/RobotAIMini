@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
-    "test": "node --test tests/unit/specs.test.mjs tests/unit/shell-collision.test.mjs tests/unit/compact.test.mjs tests/unit/wiring.test.mjs tests/unit/label-stack.test.mjs",
+    "test": "node --test tests/unit/specs.test.mjs tests/unit/shell-collision.test.mjs tests/unit/compact.test.mjs tests/unit/wiring.test.mjs tests/unit/label-stack.test.mjs tests/unit/design.test.mjs",
     "route": "node scripts/route-wires.mjs && node scripts/write-schematic.mjs",
     "schematic": "node scripts/write-schematic.mjs",
     "build:single": "node scripts/build-single.mjs",

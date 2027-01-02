@@ -8,6 +8,16 @@ Mô hình 3D tỉ lệ 1:1 (mm) của robot AI bánh Mecanum: tách rời từng
 - **Nối dây:** [sơ đồ nguyên lý](docs/so_do_nguyen_ly.svg) và [danh sách 62 sợi dây](docs/danh_sach_day.md)
 - **Bản lớn Ø60 / Ø80:** [THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md](THIET_KE_KHUNG_VO_VA_BO_TRI_LINH_KIEN.md)
 
+## Tự thiết kế
+
+Mở [Mini](https://mrdinhhoa.github.io/RobotAIMini/?xe=48&xem=design) hoặc [Mini Pro](https://mrdinhhoa.github.io/RobotAIMini/?xe=pro&xem=design) bằng nút **Thiết kế**. Mỗi phiên bản có một bản lưu tự động trên trình duyệt. Dùng **Xuất JSON** và **Nhập JSON** để lưu nhiều phương án hoặc chuyển máy.
+
+1. **Linh kiện** — Chọn tầng, kéo trên lưới 5 mm hoặc nhập tọa độ tâm. X ngang, Z hướng về đầu xe, Y tính từ mặt đất. Đổi tầng đặt lại Y theo mặt gá mặc định. Xoay mỗi lần 90°. Dùng hai mũi tên để hoàn tác hoặc làm lại.
+2. **Đi dây** — Chọn dây có sẵn hoặc chọn hai bo và hai chân rồi bấm **Tạo dây**. Chạm vào đoạn dây để thêm điểm uốn, kéo điểm cam và nhập Y để đưa dây lên hoặc xuống. Khi dời bo, đầu dây đi theo bo và các điểm uốn giữ nguyên. **Nối thẳng** bỏ mọi điểm uốn của dây đã chọn. Dùng **Xóa toàn bộ dây** nếu muốn bắt đầu lại phần dây.
+3. **Khung** — Chọn hình và chỉnh kích thước. Mở danh sách cảnh báo để tìm linh kiện vượt biên hoặc chồng lấn. Chọn **Mọi tầng** và **3D** để kiểm tra tổng thể. Dùng **Về 2D** để kéo sửa tiếp.
+
+Đây là bản thử bố trí riêng. Mô phỏng lái, sơ đồ gốc và tệp sản xuất giữ nguyên. Hình bao không tính gá lắp, thành vỏ, độ nghiêng, chuyển động bánh và va chạm dây. Chiều dài dây tính theo đoạn thẳng giữa các điểm. Mini Pro dùng vị trí chân ước tính và các nút phân phối nguồn ảo. Cần kiểm tra đấu nối, dòng tải và kích thước trên phần cứng trước khi lắp.
+
 ## Dùng trên điện thoại và máy tính bảng
 
 Mở địa chỉ web ở trên bằng Chrome (Android) hoặc Safari (iPhone, iPad). Để dùng như ứng dụng, toàn màn hình và chạy được khi mất mạng:
