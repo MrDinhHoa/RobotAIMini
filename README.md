@@ -15,8 +15,14 @@ Mở [Mini](https://mrdinhhoa.github.io/RobotAIMini/?xe=48&xem=design) hoặc [M
 ### Lắp thử trong 3D
 
 1. **Linh kiện** — Chọn một tầng để dễ lấy bo bị che. Chạm vào linh kiện rồi kéo theo XZ. Chọn **Nâng hạ Y** để kéo lên xuống hoặc **Xoay linh kiện** để kéo ngang, mỗi nấc xoay 90° quanh trục đứng. Có thể nhập tọa độ tâm theo mm. Đổi tầng sẽ đặt lại Y theo mặt gá mặc định. Kéo nền để xoay góc nhìn hoặc chọn **Xoay cảnh** để tránh di chuyển linh kiện. Hai mũi tên dùng để hoàn tác và làm lại.
-2. **Đi dây** — Chọn **Chân A**, chạm bo rồi chọn chấm xanh hoặc tên chân trong bảng. Làm tương tự với **Chân B**, sau đó chọn **Tạo dây** hoặc **Đổi hai đầu**. Chạm đoạn dây để thêm điểm uốn. Kéo chấm theo XZ hoặc dùng **Nâng hạ Y**. Khi dời bo, đầu dây đi theo bo và các điểm uốn giữ nguyên. **Nối thẳng** bỏ điểm uốn của dây đã chọn.
+2. **Đi dây** — Bật **Kéo dây**, chọn hai bo A và B rồi kéo từ nhãn hoặc chấm của một chân tới chân đích. Thả đúng chân sẽ tạo dây. Để thao tác từng đầu, dùng **Chân A** và **Chân B**, sau đó chọn **Tạo dây** hoặc **Đổi hai đầu**. Màu đỏ chỉ nguồn, đen chỉ mát hoặc cực âm, xanh chỉ tín hiệu. Tắt **Kéo dây** để chỉnh đường đi. Chạm đoạn dây để thêm điểm uốn. Kéo chấm theo XZ hoặc dùng **Nâng hạ Y**. Khi dời bo, đầu dây đi theo bo và các điểm uốn giữ nguyên. **Nối thẳng** bỏ điểm uốn của dây đã chọn.
 3. **Khung** — Chỉnh hình dạng, kích thước và bề dày. **Ôm bố cục** tính khung chữ nhật cùng tâm với khe hở 1 mm quanh linh kiện, không tính bánh. Đáy bắt đầu ở độ cao 12 mm, chiều cao khung đo từ mặt đất đến mặt nắp. Kiểm tra cả các linh kiện nằm dưới đáy. Chọn **Mọi tầng**, xem với vỏ trong, mở nắp, đóng vỏ hoặc ẩn vỏ. Có thể chuyển sang bản vẽ 2D bất kỳ lúc nào.
+
+### Kiểm tra trước khi đấu
+
+Mũi tên ở chân cho biết hướng thoát dây. Điểm uốn của dây mới bắt đầu cách mỗi chân 3 mm và có thể chỉnh riêng. Trong **Vị trí và hướng ra dây**, nhập số đo thực nếu module khác với [mẫu tham chiếu](docs/mini-pro.md#điểm-đấu-dây-trong-thiết-kế-3d). Dây cũ giữ các điểm uốn đã lưu.
+
+Ứng dụng chặn đường nối sai nguồn theo sơ đồ mẫu, gồm chập nguồn với mát, nối hai đường áp khác nhau hoặc nối nguồn vào chân tín hiệu. Cảnh báo cho bản nhập cũng xuất hiện trong danh sách kiểm tra. Ứng dụng chưa kiểm tra dòng điện, chế độ GPIO, tương thích tín hiệu, đầu ra đấu nhau hay thứ tự dây thực trên module.
 
 ### Xuất thân và nắp
 

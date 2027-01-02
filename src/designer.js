@@ -1,5 +1,6 @@
 import './designer.css';
-import { designKit, validate, inspect, envelope, outline, sizeOf, points, length, shapes, tiers, colors, diff } from './designModel.js';
+import { electricalIssues, pinColors } from './designPins.js';
+import { endpoint, exitVector, designKit, validate, inspect, envelope, outline, sizeOf, points, length, shapes, tiers, colors, diff } from './designModel.js';
 import { ART, drawPart } from './partArt.js';
 import { illustration } from './proSchematic.js';
 import { exportShell, fitFrame, routingIssues, thickness, shellGeometry } from './designShell.js';
@@ -30,6 +31,8 @@ export function setupDesigner(pro,onOpen){
   const wire=()=>state.wires[wireIndex];
   const owner=ref=>ref.split('.')[0];
   const name=id=>kit.parts[id].name;
+  const directions=[[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
+  const directionNames=['Trên +Y','Dưới −Y','Phải +X','Trái −X','Trước +Z','Sau −Z'];
   const pinName=ref=>name(owner(ref))+' · '+ref.split('.')[1];
   const partList=()=>Object.keys(kit.parts).map(id=>[id,name(id)]);
   const current=()=>tab===0?state.poses[selected].p:wire()?.via[via];
@@ -61,8 +64,19 @@ export function setupDesigner(pro,onOpen){
   }
   function pinPicker(key,ref){
     const id=owner(ref);
-    return `<div class="ed-row">${select(key+'Part',partList().filter(([id])=>Object.keys(kit.pads).some(r=>owner(r)===id)),id)}
-    ${select(key,Object.keys(kit.pads).filter(r=>owner(r)===id).map(r=>[r,r.split('.')[1]]),ref)}</div>`;
+    const meta=kit.info[ref],custom=state.calibration?.[ref];
+    const pos=custom?.p??kit.pads[ref],n=custom?.n??meta.n;
+    const dir=directions.findIndex(v=>v.every((a,i)=>a===n[i]));
+    const options=directionNames.map((t,i)=>[i,t]);
+    if(dir<0)options.unshift([-1,'Theo góc bo']);
+    return `<div><div class="ed-row">${select(key+'Part',partList().filter(([id])=>Object.keys(kit.pads).some(r=>owner(r)===id)),id)}
+    ${select(key,Object.keys(kit.pads).filter(r=>owner(r)===id).map(r=>[r,r.split('.')[1]]),ref)}</div>
+    <small class="ed-pin-note"><b style="color:${meta.color}">${key==='from'?'A':'B'} · ${meta.label} · ${meta.kind}</b> · ${custom?'Đã chỉnh tay':meta.source}</small>
+    <details class="ed-pin-config"><summary>Vị trí và hướng ra dây</summary>
+    <small>Tọa độ mm so với tâm linh kiện ở góc 0°. Số đo thay đổi mọi dây dùng chân này.</small>
+    <div class="ed-row">${pos.map((v,i)=>num(key+'Pad'+i,'XYZ'[i],v,-500,500)).join('')}</div>
+    ${select(key+'Dir',options,dir)}
+    <div class="ed-row">${btn('calibrate'+key,'Áp dụng')}${btn('default'+key,'Mặc định')}</div></details></div>`;
   }
   function tools(){
     const p=state.poses[selected],part=kit.parts[selected],f=state.frame;
@@ -86,19 +100,23 @@ export function setupDesigner(pro,onOpen){
       <small>Đơn vị mm. Chiều cao tính từ mặt đất đến nóc. Giữ nguyên vị trí linh kiện khi đổi khung. Bánh được phép nằm ngoài.</small>
       ${btn('frameReset','Khung gốc')}`;
     const w=wire();
+    const linking=pinSide==='link';
     return `
-      <small id="ed-wire-warning"></small>
+      <div class="ed-legend">${['Nguồn','Mát / âm pin','Tín hiệu'].map((s,i)=>`<span style="background:${Object.values(pinColors)[i]}">${s}</span>`).join('')}</div>
+      <div ${linking?'hidden':''} class="ed-route"><small id="ed-wire-warning"></small>
       ${w?select('wire',state.wires.map((v,i)=>[i,(i+1)+'. '+pinName(v.from)+' ↔ '+pinName(v.to)]),wireIndex):'<b>Chưa có dây</b>'}
       ${w?`<div class="ed-row"><b id="ed-length">≈ ${round(length(points(kit,state,w)))} mm</b><input aria-label="Màu dây" type="color" data-key="color" value="${w.color}">${btn('delete','Xóa dây')}</div>
       <div class="ed-row">${btn('bend','+ Điểm uốn')}${btn('straight','Nối thẳng')}</div>
       ${w.via.length?`<div class="ed-row">${select('via',[[-1,'Chọn điểm'],...w.via.map((_,i)=>[i,'Điểm '+(i+1)])],via)}${btn('remove','Bỏ điểm',via<0?'disabled':'')}</div>`:''}
       ${current()?xyz(current()):''}`:''}
-      <b>Hai đầu dây</b>
-      ${view3d?'<small>Chọn đầu dây bên dưới, chạm bo rồi chạm chấm xanh. Sau đó bấm Tạo dây hoặc Đổi hai đầu.</small>':''}
+      </div>
+      ${linking?'':'<b>Hai đầu dây</b>'}
+      ${linking?'<small>Kéo giữa hai nhãn để nối. Tắt Kéo dây để xem chiều dài và chỉnh điểm uốn.</small>':view3d?'<small>Chọn hai bo bên dưới rồi bật Kéo dây. Kéo từ tên chân hoặc chấm màu tới chân đích. Chạm Chân A hoặc B để chọn riêng từng đầu.</small>':''}
       ${pinPicker('from',from)}${pinPicker('to',to)}
-      <div class="ed-row">${btn('add','+ Tạo dây','class="primary"')}${w?btn('replace','Đổi hai đầu'):''}</div>
-      <small>${pro?'Pro dùng vị trí chân và nút nguồn minh họa. ':''}Chiều dài theo đường gấp khúc, chưa cộng dây dư. Chưa kiểm tra tương thích điện.</small>
-      ${w?btn('clear','Xóa toàn bộ dây'):''}`;
+      <small id="ed-preview-warning"></small>
+      <div class="ed-row">${btn('add','+ Tạo dây','class="primary"')}${w&&!linking?btn('replace','Đổi hai đầu'):''}</div>
+      <small>${pro?'Pro dùng vị trí chân và nút nguồn minh họa. ':''}Chiều dài theo đường gấp khúc, chưa cộng dây dư. Cảnh báo theo sơ đồ mẫu. Cần kiểm tra điện áp, dòng tải và chức năng chân trước khi cấp điện.</small>
+      ${w&&!linking?btn('clear','Xóa toàn bộ dây'):''}`;
   }
   function refresh(){
     const scroller=find('aside'),offset=scroller.scrollTop;
@@ -107,17 +125,26 @@ export function setupDesigner(pro,onOpen){
     find('[data-key=mode] option[value=turn]').disabled=tab!==0;
     find('[data-key=mode]').value=mode;
     find('[data-key=cover]').value=cover;
-    find('[data-key=mode]').hidden=tab===2;
-    for(const side of ['from','to']){
+    find('[data-key=mode]').hidden=tab===2||pinSide==='link';
+    find('[data-key=cover]').hidden=pinSide==='link';
+    for(const side of ['link','from','to']){
       const button=find('[data-do=pin'+side+']');
       button.hidden=tab!==1;
       button.setAttribute('aria-pressed',pinSide===side);
     }
     find('nav').innerHTML=tabs.map((t,i)=>btn('tab'+i,t,'aria-pressed="'+(tab===i)+'"')).join('');
     find('section').innerHTML=tools();
-    if(pinSide&&tab===1){
+    if(pinSide==='link'&&tab===1){
+      const box=find('section');
+      for(const key of ['toPart','fromPart']){
+        const picker=find('[data-key='+key+']').closest('.ed-row').parentElement;
+        box.prepend(picker);
+      }
+      box.prepend(find('.ed-legend'));
+    }
+    if(pinSide&&pinSide!=='link'&&tab===1){
       const refs=Object.keys(kit.pads).filter(r=>owner(r)===pinBoard);
-      const picks=refs.map(ref=>btn('pad',ref.split('.')[1],'data-ref="'+ref+'"')).join('');
+      const picks=refs.map(ref=>btn('pad',ref.split('.')[1],'data-ref="'+ref+'" style="--pin:'+kit.info[ref].color+'"')).join('');
       find('section').insertAdjacentHTML('afterbegin','<b>'+name(pinBoard)+'</b><div class="ed-pads">'+picks+'</div>');
     }
     find('[data-key=layer]').value=layer;
@@ -167,12 +194,17 @@ export function setupDesigner(pro,onOpen){
       const [w,h,l]=envelope(kit,state);
       find('#ed-envelope').innerHTML=`<b>Khối bao linh kiện · ${w} × ${l} × ${h} mm</b><small>Khung chữ nhật cùng tâm, chưa tính bánh, khe hở và thành vỏ.</small>`;
     }
-    const checks=routingIssues(kit,state);
+    const checks=[...electricalIssues(kit,state.wires),...routingIssues(kit,state)];
+    if(tab===1){
+      const problem=electricalIssues(kit,[{from,to}])[0];
+      find('#ed-preview-warning').textContent=problem?problem.msg.replace('Dây 1 · ',''):'';
+    }
     const wireBad=new Set(checks.filter(o=>o.wire!=null).map(o=>o.wire));
     const bad=new Set(issues.flatMap(o=>o.ids));
-    const pin=tab===1&&pinSide&&view3d?{id:pinBoard,ref:pinSide==='from'?from:to}:null;
+    const boards=pinSide==='link'?[...new Set([owner(from),owner(to)])]:[pinBoard];
+    const pin=tab===1&&pinSide&&view3d?{id:boards[0],boards,refs:[from,to],pair:pinSide==='link'}:null;
     const active=tab===1?wireIndex:-1;
-    const ids=Object.keys(kit.parts).filter(id=>layer===-1||state.poses[id].tier===layer||id===pin?.id||
+    const ids=Object.keys(kit.parts).filter(id=>layer===-1||state.poses[id].tier===layer||pin?.boards.includes(id)||
       (tab===1&&wire()&&[owner(wire().from),owner(wire().to)].includes(id)));
     if(tab===0&&ids.includes(selected))ids.push(...ids.splice(ids.indexOf(selected),1));
     const links=state.wires.flatMap((w,i)=>i!==active&&allWires&&(ids.includes(owner(w.from))||ids.includes(owner(w.to)))?[i]:[]);
@@ -182,6 +214,14 @@ export function setupDesigner(pro,onOpen){
         const i=ids.indexOf(owner(ref));
         if(i>=0)ids.push(...ids.splice(i,1));
       }
+    }
+    if(pin?.pair){
+      ids.splice(0,ids.length,...boards);
+      links.length=0;
+      state.wires.forEach((w,i)=>{
+        if((allWires&&boards.includes(owner(w.from))&&boards.includes(owner(w.to)))||
+           ([w.from,w.to].includes(from)&&[w.from,w.to].includes(to)&&from!==to))links.push(i);
+      });
     }
     if(find('#ed-length')&&wire())find('#ed-length').textContent='≈ '+round(length(points(kit,state,wire())))+' mm';
     const svg=find('svg');
@@ -204,7 +244,7 @@ export function setupDesigner(pro,onOpen){
     }
     const hint=tab===2?'Đổi kích thước, chọn kiểu vỏ và tải STL':
       tab===1?'Chạm dây thêm điểm · Kéo chấm cam để uốn':'Kéo linh kiện để di chuyển';
-    const help=pin?'Chọn '+(pinSide==='from'?'đầu A':'đầu B')+' · '+name(pin.id)+' · Chạm chấm xanh':
+    const help=pinSide==='link'?'Kéo từ nhãn chân A sang chân B để tạo dây · Đỏ nguồn, đen mát, xanh tín hiệu':pin?'Chọn '+(pinSide==='from'?'đầu A':'đầu B')+' · '+name(pin.id)+' · Chạm tên chân':
       view3d&&mode==='height'&&tab!==2?'Kéo dọc để chỉnh Y · Kéo nền để xoay':
       view3d&&mode==='turn'?'Kéo trái hoặc phải trên linh kiện để xoay từng 90°':
       view3d&&mode==='orbit'?'Kéo xoay góc nhìn · Chụm để thu phóng':
@@ -217,7 +257,7 @@ export function setupDesigner(pro,onOpen){
     function describe(o){
       return o.msg+(o.ids.length?' · '+o.ids.map(name).join(' / '):'');
     }
-    find('#ed-count').hidden=!warnings.length;
+    find('#ed-count').hidden=!!pin||!warnings.length;
     find('#ed-count').textContent=warnings.length+' cảnh báo ›';
     const expanded=find('#ed-check details')?.open;
     const check=find('#ed-check');
@@ -233,6 +273,22 @@ export function setupDesigner(pro,onOpen){
   function edit3d(hit){
     const before=snapshot();
     if(pinSide&&tab===1){
+      if(hit.cancelPin){refresh();return;}
+      if(hit.link){
+        [from,to]=hit.link;
+        pinSide='link';refresh();
+        action('add');return;
+      }
+      if(pinSide==='link'){
+        if(hit.ref){
+          if(owner(hit.ref)===owner(from))from=hit.ref;
+          else to=hit.ref;
+          message('Đã chọn '+pinName(hit.ref));
+        }else if(hit.part&&Object.keys(kit.pads).some(r=>owner(r)===hit.part)){
+          to=Object.keys(kit.pads).find(r=>owner(r)===hit.part);
+        }
+        refresh();return;
+      }
       if(hit.ref){
         if(pinSide==='from')from=hit.ref;else to=hit.ref;
         message('Đã chọn '+pinName(hit.ref));
@@ -292,7 +348,19 @@ export function setupDesigner(pro,onOpen){
     const p=state.poses[selected];
     message('');
     if(key==='pad'){edit3d({ref:el.dataset.ref});return;}
-    if(!key.startsWith('pin')&&!['in','out','fit','all'].includes(key))pinSide='';
+    if(key.startsWith('calibrate')||key.startsWith('default')){
+      const side=key.endsWith('from')?'from':'to',ref=side==='from'?from:to;
+      if(key.startsWith('default')){if(state.calibration)delete state.calibration[ref];}
+      else {
+        const inputs=[0,1,2].map(i=>find('[data-key='+side+'Pad'+i+']'));
+        if(inputs.some(e=>!e.value||!e.validity.valid))return message('Nhập đủ ba tọa độ từ −500 đến 500 mm.');
+        const dir=Number(find('[data-key='+side+'Dir]').value);
+        state.calibration??={};
+        state.calibration[ref]={p:inputs.map(e=>Number(e.value)),n:directions[dir]??kit.info[ref].n};
+      }
+      commit(before);message('Đã cập nhật '+pinName(ref));return;
+    }
+    if(!key.startsWith('pin')&&!['in','out','fit','all','add','replace'].includes(key))pinSide='';
     if(key.startsWith('tab')){
       tab=Number(key.at(-1));
       if(tab===0&&layer>=0&&p.tier!==layer){
@@ -306,6 +374,8 @@ export function setupDesigner(pro,onOpen){
       case 'close':dialog.close();return;
       case 'all':allWires=!allWires;break;
       case 'three':toggle3d();prefer3d=!!view3d;break;
+      case 'pinlink':
+        pinSide=pinSide==='link'?'':'link';mode='plane';find('aside').scrollTop=0;break;
       case 'pinfrom':case 'pinto':{
         const side=key.slice(3);
         pinSide=pinSide===side?'':side;
@@ -347,11 +417,24 @@ export function setupDesigner(pro,onOpen){
       case 'add':case 'replace':{
         if(from===to)return message('Hãy chọn hai chân khác nhau.');
         if(state.wires.some((w,i)=>(key==='add'||i!==wireIndex)&&[w.from,w.to].includes(from)&&[w.from,w.to].includes(to)))return message('Hai chân này đã nối.');
+        const remaining=state.wires.filter((_,i)=>key==='add'||i!==wireIndex);
+        const issues=electricalIssues(kit,[...remaining,{from,to}]);
+        const unsafe=issues.find(o=>o.wire===remaining.length);
+        if(unsafe){
+          message('Chưa nối '+pinName(from)+' ↔ '+pinName(to)+'. '+unsafe.msg.split(' · ').slice(1).join(' · '));
+          find('aside').scrollTop=0;return;
+        }
         if(key==='add'){
           if(state.wires.length>=500)return message('Đã đủ 500 dây.');
-          state.wires.push({from,to,color:'#df4f13',via:[]});
+          const via=[from,to].map(ref=>{
+            const n=exitVector(kit,state,ref);
+            return endpoint(kit,state,ref).map((v,i)=>clamp(round(v+3*n[i]),-500,500));
+          });
+          state.wires.push({from,to,color:kit.info[from].color,via});
           chooseWire(state.wires.length-1);
         } else Object.assign(wire(),{from,to});
+        message('Đã nối '+pinName(from)+' ↔ '+pinName(to));
+        find('aside').scrollTop=0;
         break;
       }
       case 'clear':
@@ -385,7 +468,7 @@ export function setupDesigner(pro,onOpen){
   }
   function change(el){
     const k=el.dataset.key;
-    if(!k)return;
+    if(!k||/^(from|to)(Pad|Dir)/.test(k))return;
     const before=snapshot(),p=state.poses[selected],f=state.frame;
     const v=el.value,n=Number(v);
     message('');
@@ -394,7 +477,7 @@ export function setupDesigner(pro,onOpen){
     }
     if(k.startsWith('pos')&&current())current()[Number(k.at(-1))]=n;
     if(['w','h','l','r'].includes(k)){f[k]=n;f.r=Math.min(f.r,f.w/2,f.l/2);}
-    if(k!=='cover'&&k!=='layer')pinSide='';
+    if(k!=='cover'&&k!=='layer'&&!(pinSide==='link'&&/^(from|to)/.test(k)))pinSide='';
     switch(k){
       case 'mode':mode=v;break;
       case 'cover':cover=v;break;
@@ -504,7 +587,7 @@ export function setupDesigner(pro,onOpen){
         ${btn('three','3D')}${btn('in','+','aria-label="Phóng to"')}${btn('out','−','aria-label="Thu nhỏ"')}${btn('fit','Vừa')}${btn('all','Hiện dây')}</div>
         <div class="ed-3d" hidden>
           ${select('mode',[['plane','Kéo ngang XZ'],['height','Nâng hạ Y'],['turn','Xoay linh kiện'],['orbit','Xoay cảnh']],mode)}
-          ${btn('pinfrom','Chân A')}${btn('pinto','Chân B')}
+          ${btn('pinlink','Kéo dây')}${btn('pinfrom','Chân A')}${btn('pinto','Chân B')}
           ${select('cover',[['glass','Vỏ trong'],['open','Mở nắp'],['closed','Đóng vỏ'],['hidden','Ẩn vỏ']],cover)}
         </div>
         <div class="ed-map"><svg xmlns="http://www.w3.org/2000/svg" aria-label="Bản vẽ nhìn từ trên"></svg><button id="ed-count" data-do="warnings" hidden></button></div><footer></footer></div>

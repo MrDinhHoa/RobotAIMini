@@ -103,3 +103,43 @@ for(const pro of [false,true]){
     }
   });
 }
+
+import { electricalIssues } from '../../src/designPins.js';
+import { exitVector } from '../../src/designModel.js';
+
+for(const pro of [false,true]){
+  const kit=designKit(pro);
+  test(kit.initial.model+' · kiểm tra đường điện và chân hiệu chỉnh',()=>{
+    const state=structuredClone(kit.initial);
+    const id=pro?'devkit':'xiao',source=id+'.5V',signal=pro?'devkit.IO4':'xiao.D2';
+    assert.deepEqual(electricalIssues(kit,state.wires),[]);
+    const check=(from,to)=>electricalIssues(kit,[{from,to}]);
+    assert.match(check(source,id+'.GND')[0].msg,/chập/);
+    assert.match(check(source,id+'.3V3')[0].msg,/điện áp/);
+    assert.ok(check(source,signal).length);
+    assert.ok(check(source,'amp.VIN').length===0);
+    assert.ok(electricalIssues(kit,[{from:source,to:signal},{from:signal,to:id+'.GND'}]).every(o=>o.msg.includes('chập')));
+    for(const ref of Object.keys(kit.pads)){
+      assert.ok(kit.info[ref].source);
+      assert.ok(Math.abs(Math.hypot(...exitVector(kit,state,ref))-1)<.001);
+      assert.ok(endpoint(kit,state,ref).every(Number.isFinite));
+    }
+    state.calibration={[source]:{p:[1,2,3],n:[1,0,0]}};
+    state.poses[id]={turn:1,p:[10,20,30],tier:1};
+    assert.deepEqual(endpoint(kit,state,source),[7,22,31]);
+    assert.deepEqual(exitVector(kit,state,source).map(n=>n||0),[0,0,1]);
+    validate(kit,state);
+    state.calibration[source].n=[1,1,0];
+    assert.throws(()=>validate(kit,state));
+  });
+}
+
+test('Pro giữ vị trí trống trong hàng J1 và ba cạnh RP2040-Zero',()=>{
+  const {pads,info}=designKit(true);
+  assert.equal(info['devkit.IO4'].kind,'J1 · 4');
+  assert.equal(info['devkit.5V'].kind,'J1 · 21');
+  assert.ok(Math.abs(pads['devkit.IO9'][0]-pads['devkit.IO8'][0]+3*2.54)<1e-6);
+  assert.equal(pads['rp2040.GP0'][2],pads['rp2040.GP8'][2]);
+  assert.equal(pads['rp2040.GP9'][0],pads['rp2040.GP13'][0]);
+  assert.equal(info['rp2040.3V3'].role,'power');
+});

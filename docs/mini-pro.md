@@ -31,3 +31,17 @@ Dùng RP2040 trong mẫu đầu để dành chân cho encoder và cảm biến g
 ## Mẫu cơ khí
 
 Chạy `npm run export:pro-deck` để tạo `dist-pro/mini-pro-tam-ga-thu.stl`. STL dùng milimet và chung hình học với tấm gá hiển thị trong ứng dụng. Mẫu này có bốn lỗ trụ để kiểm tra khoảng cách. Cần số đo linh kiện thực tế để đặt lỗ bắt bo, thêm gá motor và chốt lắp vỏ. Vỏ Mini Pro dùng nóc cong R16, mặt trước nghiêng 6° và viền cam rộng 3,8 mm. Tấm gá có khe 42 × 6 mm ở mép trước để chừa chỗ cho LCD. Chưa có tệp STEP.
+
+## Điểm đấu dây trong Thiết kế 3D
+
+Tọa độ đo từ tâm khối bao khi linh kiện chưa xoay. Trục X ngang, Y cao, Z hướng về đầu xe. Khi xoay linh kiện, điểm nối và hướng thoát dây xoay cùng. Các bo điều khiển Pro được đặt với USB hướng về −X. Chỉ các chân được đưa vào thư viện mới có thể chọn.
+
+| Bo | Căn cứ đặt chân |
+| --- | --- |
+| ESP32-S3-DevKitC-1 v1.1 | [Bảng J1 của Espressif](https://github.com/espressif/esp-dev-kits/blob/master/docs/en/esp32-s3-devkitc-1/user_guide_v1.1.rst) và [hướng bo](https://github.com/espressif/esp-dev-kits/blob/master/docs/_static/esp32-s3-devkitc-1/ESP32-S3_DevKitC-1_pinlayout_v1.1.jpg). Dùng 3V3 ở J1.1 và GND ở J1.22. IO17 và IO18 ở J1.10 và J1.11. |
+| RP2040-Zero | [Mẫu KiCad cộng đồng](https://github.com/CountParadox/RP2040-Zero-Kicad) có GP0–8 và GP14–15 ở cạnh dài, GP9–13 ở cạnh ngắn. Bước danh định 2,54 mm. Cần đo lại trên bo Waveshare hoặc bo thay thế. |
+| XIAO ESP32S3 Sense | [Bảng chức năng của Seeed](https://github.com/Seeed-Studio/wiki-documents/blob/docusaurus-version/sites/en/docs/Sensor/SeeedStudio_XIAO/SeeedStudio_XIAO_ESP32S3/XIAO_ESP32S3_Getting_Started.md) và hai hàng chân theo mẫu XIAO của Mini. B2B biểu diễn một đầu nối cả cụm Sense. |
+| DRV8833, MAX98357A, ST7789, VL53L0X | Dùng thứ tự chân và kích thước tham chiếu của Mini. Đối chiếu nhãn VM/VCC, EEP, BLK và chiều lắp trước khi dùng. |
+| Các module còn lại | Mô hình ước tính. Kiểm tra đặc biệt thứ tự dây giắc encoder, các cực nguồn, mạch TCA9548A và cảm biến gầm. |
+
+Tên chân và thứ tự hàng chân không xác nhận kích thước hoặc chiều cao đầu nối. Nút phân phối 5V, 6V, 3V3, AI3 và GND là điểm logic. Để dùng số đo của module cụ thể, mở **Vị trí và hướng ra dây** ở đầu A hoặc B. Chọn **Áp dụng** để cập nhật các dây cùng chân và lưu trong JSON. **Mặc định** khôi phục vị trí tham chiếu.

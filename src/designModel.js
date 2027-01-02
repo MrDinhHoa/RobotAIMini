@@ -1,3 +1,4 @@
+import { pinLibrary } from './designPins.js';
 import { computeCompactLayout, padMap } from './compactSpecs.js';
 import { PART_DATA } from './partArt.js';
 import { layerOf } from './layers.js';
@@ -30,14 +31,6 @@ export function designKit(pro) {
     const nodes={'6V':[-10,47,12],'5V':[12,47,12],'3V3':[22,47,-12],AI3:[0,68,39],GND:[0,34,0]};
     for(const [id,p] of Object.entries(nodes)) add(id,terminals[id]+' · nút dây',[3,1,3],p,1,false,true);
     wires=connections.map(c=>({from:c.a+'.'+c.pin,to:c.b+'.'+c.target,color:c.color,via:[]}));
-    for(const [id,part] of Object.entries(parts)) {
-      const refs=[...new Set(wires.flatMap(w=>[w.from,w.to]).filter(r=>r.startsWith(id+'.')))];
-      const [w,h,l]=part.size;
-      refs.forEach((ref,i)=>{
-        const count=Math.ceil(refs.length/2);
-        pads[ref]=part.virtual?[0,0,0]:[(i<count?-1:1)*w*.43,h/2,((i%count+.5)/count-.5)*l*.9];
-      });
-    }
   } else {
     const mapping={bat:'battery',bms:'bms',sw:'rearSwitch',jack:'rearCharge',xiao:'s3',s3zero:'esp32',drvR:'driver1',drvL:'driver2',buck:'buck',amp:'amp',spk:'speaker',mic:'inmp441',lcd:'oled',tof:'tof'};
     for(const [id,key] of Object.entries(mapping)){
@@ -55,12 +48,13 @@ export function designKit(pro) {
   for(const x of [-1,1]) for(const z of [-1,1])
     add('wheel'+x+'_'+z,'Bánh '+(z>0?'trước':'sau')+' · X'+(x>0?'+':'−'),[pro?25:d.wheelW,48,48],[x*(pro?56:d.tw),24,z*(pro?PRO_SHELL.wb:d.wb)],0,true);
   const frame={w:pro?PRO_SHELL.bodyW:d.bodyW,l:pro?PRO_SHELL.len:d.len,h:pro?PRO_SHELL.roofY:d.roofY,shape:'round',r:4};
-  return {pro,parts,pads,initial:{version:1,model:pro?'pro':'mini',frame,poses,wires}};
+  const info=pinLibrary(pro,parts,pads,pro?null:padMap());
+  return {pro,parts,pads,info,initial:{version:1,model:pro?'pro':'mini',frame,poses,wires}};
 }
 
 export function endpoint(kit,state,ref) {
   const {p,turn}=state.poses[ref.split('.')[0]];
-  let [x,y,z]=kit.pads[ref];
+  let [x,y,z]=state.calibration?.[ref]?.p??kit.pads[ref];
   for(let i=0;i<turn;i++) [x,z]=[-z,x];
   return plus(p,[x,y,z]);
 }
@@ -111,6 +105,11 @@ export function validate(kit,s) {
     const o=s.poses[id];
     check(o&&validPoint(o.p)&&[0,1,2,3].includes(o.turn)&&[0,1,2].includes(o.tier));
   }
+  if(s.calibration!==undefined){
+    check(s.calibration&&typeof s.calibration==='object'&&!Array.isArray(s.calibration));
+    for(const [ref,value] of Object.entries(s.calibration))
+      check(Object.hasOwn(kit.pads,ref)&&validPoint(value?.p)&&validPoint(value.n)&&Math.abs(Math.hypot(...value.n)-1)<.001);
+  }
   check(s.wires.length<=500);
   for(const w of s.wires) check(w&&[w.from,w.to].every(r=>typeof r==='string'&&Object.hasOwn(kit.pads,r))&&w.from!==w.to&&
     typeof w.color==='string'&&/^#[0-9a-f]{6}$/i.test(w.color)&&Array.isArray(w.via)&&w.via.length<=100&&w.via.every(validPoint));
@@ -129,4 +128,10 @@ export function envelope(kit,state) {
     }
   }
   return dims;
+}
+
+export function exitVector(kit,state,ref){
+  let [x,y,z]=state.calibration?.[ref]?.n??kit.info[ref].n;
+  for(let i=0;i<state.poses[ref.split('.')[0]].turn;i++) [x,z]=[-z,x];
+  return [x,y,z];
 }

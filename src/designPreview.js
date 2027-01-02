@@ -2,7 +2,8 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildCompactRobot } from './compactBuilder.js';
 import { buildProModel } from './proView.js';
-import { points, endpoint } from './designModel.js';
+import { pinOverlay, showPorts } from './pinOverlay.js';
+import { points } from './designModel.js';
 import { shellGeometry } from './designShell.js';
 
 const V=T.Vector3;
@@ -85,7 +86,8 @@ export function preview(host,kit,edit){
   canvas.setAttribute('aria-label','Lắp ráp robot 3D');
   host.append(canvas);
   const controls=new OrbitControls(camera,canvas);
-  const render=()=>renderer.render(scene,camera);
+  const overlay=pinOverlay(host,kit,camera,edit);
+  const render=()=>{renderer.render(scene,camera);overlay.draw(props);};
   controls.addEventListener('change',render);
   const light=new T.DirectionalLight(0xffffff,2.4);
   light.position.set(3,6,4);
@@ -97,7 +99,28 @@ export function preview(host,kit,edit){
   scene.add(light,rim,grid,new T.HemisphereLight(0xffffff,0xb4c7de,1.9),shell,cables,marks,...Object.values(groups));
   const ray=new T.Raycaster();
   const spot=new T.Vector2();
-  let pending,props,extent=0,frameKey='',shellInfo;
+  let pending,props,extent=0,frameKey='',shellInfo,previousView,pairKey='';
+  function framePair(pin){
+    if(!pin?.pair){
+      if(previousView){
+        camera.position.copy(previousView.position);
+        controls.target.copy(previousView.target);
+        controls.update();previousView=null;pairKey='';
+      }
+      return;
+    }
+    const key=pin.boards.join('/');
+    if(pairKey===key)return;
+    pairKey=key;
+    previousView??={position:camera.position.clone(),target:controls.target.clone()};
+    const bounds=new T.Box3();
+    for(const id of pin.boards)bounds.expandByObject(groups[id]);
+    bounds.getCenter(controls.target);
+    const size=bounds.getSize(new V());
+    const span=Math.max(24,size.x/(.51*camera.aspect),size.z+size.y*.5);
+    camera.position.set(.09,1,.32).normalize().multiplyScalar(span*1.7).add(controls.target);
+    controls.update();
+  }
   function resize(){
     if(!host.clientWidth||!host.clientHeight)return;
     camera.aspect=host.clientWidth/host.clientHeight;
@@ -243,13 +266,13 @@ export function preview(host,kit,edit){
       }
     }
     for(const i of links)cable(i);
-    if(pin)for(const ref of Object.keys(kit.pads)){
-      if(ref.split('.')[0]===pin.id)marker(endpoint(kit,state,ref),1.04,ref===pin.ref?0xff7710:0x08b7d2,{ref});
-    }
+    if(pin)showPorts(marks,kit,state,pin);
     if(!extent)fit();
+    shell.visible=!pin?.pair;
+    framePair(pin);
     render();return shellInfo;
   }
   return {draw,fit,dispose(){
-    observer.disconnect();controls.dispose();dispose(scene);renderer.dispose();canvas.remove();
+    overlay.dispose();observer.disconnect();controls.dispose();dispose(scene);renderer.dispose();canvas.remove();
   }};
 }
